@@ -4,6 +4,8 @@
 
 Point it at a folder on your NAS and you get thumbnails, previews, resume and favourites, all in one self-contained `.exe`.
 
+**[Get the latest version](#get-the-latest-version)** by building it yourself.
+
 ![Home screen](docs/home.png)
 
 > The screenshots use computer-generated demo footage.
@@ -81,19 +83,26 @@ Save the folders you use most in the side pane, whether they're on SMB or FTPS, 
 | `Esc` or `Backspace` | Back |
 | `` ` `` | Panic |
 
-## Build it
+## Get the latest version
 
-You need 64-bit Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+Ready-made downloads on the [Releases](../../releases) page are only put up now and then, so they can be behind. **For the newest features and fixes, build it yourself.** It's one command.
+
+You need 64-bit Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (the SDK, not just the runtime).
+
+1. Get the code: click the green **Code** button above, choose **Download ZIP** and unzip it. Or use Git: `git clone https://github.com/epiclulz666/XPorn.git`
+2. Open PowerShell in that folder and run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-This produces `dist\XPorn.exe`. .NET and VLC are packed inside, so there's nothing else to install. The build is unsigned, so Windows may warn you or block it.
+This produces `dist\XPorn.exe`. .NET and VLC are packed inside, so there's nothing else to install. The first build takes longer, as it downloads VLC and the other parts. The build is unsigned, so Windows may warn you or block it.
+
+**Updating later:** download the ZIP again (or run `git pull`), build, and replace your old `XPorn.exe` while the app is closed. Your settings and thumbnails are kept.
 
 ## Getting started
 
-1. Run `XPorn.exe`.
+1. Run `XPorn.exe` (from a release, or your own build in `dist`).
 2. Choose your video folder, or type a path such as `\\NAS\videos` in the address bar and press Enter.
 3. For FTPS, click **Add FTPS server…** in the side pane. On a Synology, turn FTPS on first under Control Panel → File Services → FTP.
 
