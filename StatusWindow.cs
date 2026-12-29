@@ -33,13 +33,27 @@ public sealed class StatusWindow : Window
         DockPanel.SetDock(_summary, Dock.Top);
         body.Children.Add(_summary);
         body.Children.Add(_log);
-        Content = body;
+        // The power-on screen covers the log until it finishes, or a key or click skips it.
+        var boot = new BootScreen(thumbs);
+        var layers = new Grid();
+        layers.Children.Add(body);
+        layers.Children.Add(boot);
+        boot.Finished += () => layers.Children.Remove(boot);
+        boot.MouseDown += (_, _) => boot.Skip();
+        Content = layers;
 
         PreviewKeyDown += (_, e) =>
         {
-            if (e.Key != App.PanicKey) return;
-            e.Handled = true;
-            App.Panic();
+            if (e.Key == App.PanicKey)
+            {
+                e.Handled = true;
+                App.Panic();
+            }
+            else if (layers.Children.Contains(boot))
+            {
+                e.Handled = true;
+                boot.Skip();
+            }
         };
 
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };

@@ -15,7 +15,7 @@ namespace Reel;
 /// </summary>
 public sealed class Thumbnailer : IDisposable
 {
-    const int Workers = 2;
+    public const int Workers = 2;
     const uint MaxWidth = 480;
 
     public static readonly string CacheFolder = Path.Combine(Settings.Folder, "thumbs");

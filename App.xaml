@@ -206,6 +206,12 @@
               </DockPanel>
             </Border>
             <ControlTemplate.Triggers>
+              <Trigger Property="Tag" Value="boot">
+                <Setter TargetName="title" Property="Visibility" Value="Collapsed"/>
+                <Setter TargetName="body" Property="Margin" Value="0"/>
+                <Setter TargetName="body" Property="Background" Value="Black"/>
+                <Setter TargetName="frame" Property="Background" Value="Black"/>
+              </Trigger>
               <Trigger Property="WindowState" Value="Maximized">
                 <Setter TargetName="max" Property="Visibility" Value="Collapsed"/>
                 <Setter TargetName="restore" Property="Visibility" Value="Visible"/>

@@ -44,6 +44,7 @@ public partial class MainWindow : Window
         SizeSlider.Value = _settings.CardWidth;
         _settings.Sort = Math.Clamp(_settings.Sort, 0, Sorts.Length - 1);
         SortButton.Content = "Sort: " + Sorts[_settings.Sort];
+        ShowBoot();
         ShowPlaces();
         ShowTags();
         Tags.Changed += () =>
@@ -78,6 +79,26 @@ public partial class MainWindow : Window
             _scan?.Cancel();
             _settings.Save();
             _thumbs.Dispose();
+        };
+    }
+
+    // ---- the start-up screen
+
+    XpBoot? _boot;
+
+    // Covers the whole window, title bar included, while the library loads behind it.
+    void ShowBoot()
+    {
+        var root = (Grid)Content;
+        var boot = _boot = new XpBoot();
+        Tag = "boot";
+        root.Children.Add(boot);
+        boot.Finished += () =>
+        {
+            root.Children.Remove(boot);
+            _boot = null;
+            Tag = null;
+            (LockScreen.Content as LockPage)?.FocusBox();
         };
     }
 
@@ -529,6 +550,14 @@ public partial class MainWindow : Window
     protected override async void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
+        // Any key skips the start-up screen; the panic key still hides the app.
+        if (_boot != null)
+        {
+            e.Handled = true;
+            if (e.Key == App.PanicKey) WindowState = WindowState.Minimized;
+            else _boot.Skip();
+            return;
+        }
         if (Locked)
         {
             if (e.Key == App.PanicKey) { e.Handled = true; WindowState = WindowState.Minimized; }
