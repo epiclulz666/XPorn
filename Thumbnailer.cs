@@ -192,10 +192,31 @@ public sealed class Thumbnailer : IDisposable
         for (int i = 0; i < Workers; i++) Task.Run(Work);
     }
 
-    static string Key(Item item) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-        $"{item.Path.ToLowerInvariant()}|{item.Size}|{item.Modified.Ticks}")))[..32];
+    static string Hash(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..32];
 
-    static string CacheFile(Item item, string extension) => Path.Combine(CacheFolder, Key(item) + extension);
+    // By file name and exact size, so a video has one thumbnail however it is reached (SMB or FTPS).
+    static string Key(Item item) => item.Size > 0
+        ? Hash($"{Path.GetFileName(item.Path).ToLowerInvariant()}|{item.Size}")
+        : PathKey(item);
+
+    // How pictures were named before; ones made then are renamed as they are found.
+    static string PathKey(Item item) => Hash($"{item.Path.ToLowerInvariant()}|{item.Size}|{item.Modified.Ticks}");
+
+    static string CacheFile(Item item, string extension)
+    {
+        var file = Path.Combine(CacheFolder, Key(item) + extension);
+        if (!File.Exists(file))
+        {
+            var old = Path.Combine(CacheFolder, PathKey(item) + extension);
+            if (File.Exists(old))
+            {
+                try { File.Move(old, file); }
+                catch (IOException) { } // another worker got there first
+                if (extension == ".jpg") CacheFile(item, ".txt"); // its length travels with it
+            }
+        }
+        return file;
+    }
 
     public void Request(Item item)
     {

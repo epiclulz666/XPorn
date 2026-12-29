@@ -27,6 +27,7 @@ Point it at a folder on your NAS and you get thumbnails, previews, resume and fa
 
 ### See what's in a video before you play it
 - Thumbnails taken from a little way in, so you don't just get title screens
+- A video keeps one thumbnail whether you reach it over SMB or FTPS
 - Hover over a video to flick through scenes
 - A details page with size, length, resolution and frame rate
 - Ten scene pictures: click one to start there
