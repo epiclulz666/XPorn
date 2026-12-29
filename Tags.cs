@@ -48,6 +48,20 @@ public static class Tags
             .Distinct(StringComparer.CurrentCultureIgnoreCase).ToList();
         if (clean.Count == 0) Entries.Remove(item.Path);
         else Entries[item.Path] = new Entry(clean, item.Size, item.Modified);
+        Save();
+    }
+
+    public static void Merge(string json)
+    {
+        foreach (var (path, theirs) in JsonSerializer.Deserialize<Dictionary<string, Entry>>(json) ?? [])
+            Entries[path] = Entries.TryGetValue(path, out var mine)
+                ? mine with { Names = mine.Names.Union(theirs.Names, StringComparer.CurrentCultureIgnoreCase).ToList() }
+                : theirs;
+        Save();
+    }
+
+    static void Save()
+    {
         try
         {
             Directory.CreateDirectory(Settings.Folder);

@@ -44,12 +44,27 @@ public static class Marks
         Set(item, item.Favourite, stars);
     }
 
+    /// <summary>Adds favourites and ratings from a backup; a rating already given here stays.</summary>
+    public static void Merge(string json)
+    {
+        foreach (var (path, theirs) in JsonSerializer.Deserialize<Dictionary<string, Mark>>(json) ?? [])
+            Entries[path] = Entries.TryGetValue(path, out var mine)
+                ? mine with { Favourite = mine.Favourite || theirs.Favourite, Stars = mine.Stars > 0 ? mine.Stars : theirs.Stars }
+                : theirs;
+        Save();
+    }
+
     static void Set(Item item, bool favourite, int stars)
     {
         item.Favourite = favourite;
         item.Stars = stars;
         if (!favourite && stars == 0) Entries.Remove(item.Path);
         else Entries[item.Path] = new Mark(favourite, stars, item.Size, item.Modified);
+        Save();
+    }
+
+    static void Save()
+    {
         try
         {
             Directory.CreateDirectory(Settings.Folder);

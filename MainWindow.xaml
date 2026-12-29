@@ -283,6 +283,10 @@
                 <Button Style="{StaticResource TaskLink}" Content="Rescan library" Click="Rescan_Click"/>
                 <Button Style="{StaticResource TaskLink}" Content="Clear watch history" Click="History_Click"/>
                 <Button Style="{StaticResource TaskLink}" Content="Clear thumbnail cache" Click="Clear_Click"/>
+                <Button x:Name="BackupButton" Style="{StaticResource TaskLink}" Content="Back up…"
+                        ToolTip="Save thumbnails, favourites, tags and history to one file" Click="Backup_Click"/>
+                <Button x:Name="RestoreButton" Style="{StaticResource TaskLink}" Content="Restore a backup…"
+                        ToolTip="Add the contents of a backup to this PC" Click="Restore_Click"/>
               </StackPanel>
             </HeaderedContentControl>
             <HeaderedContentControl Style="{StaticResource TaskBox}" Header="Privacy">

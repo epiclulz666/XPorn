@@ -58,6 +58,16 @@ public static class Places
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
+    /// <summary>Adds saved places from a backup. Their passwords aren't in it.</summary>
+    public static void Merge(string json)
+    {
+        if (JsonSerializer.Deserialize<Saved>(json) is not { } theirs) return;
+        foreach (var place in theirs.Places)
+            if (!Data.Places.Any(p => Paths.IsSame(p.Path, place.Path))) Data.Places.Add(place);
+        foreach (var (address, server) in theirs.Servers) Data.Servers.TryAdd(address, server);
+        Save();
+    }
+
     public static FtpServer? ServerFor(string path) => Data.Servers.GetValueOrDefault(Paths.Server(path));
 
     public static void SetServer(string address, FtpServer server, string password)

@@ -110,6 +110,8 @@ This produces `dist\XPorn.exe`. .NET and VLC are packed inside, so there's nothi
 
 Settings, history and thumbnails are kept in `%LocalAppData%\XPorn`. FTPS passwords are kept in Windows Credential Manager. Neither is part of this repository.
 
+To move to a new PC, use **Back up…** in the side pane, then **Restore a backup…** on the other one. It takes thumbnails, favourites, ratings, tags, bookmarks, history and saved places, but not passwords or your PIN. The file isn't encrypted, so keep it somewhere private.
+
 ## Built with
 
 [.NET](https://dotnet.microsoft.com/) and WPF, [LibVLCSharp](https://github.com/videolan/libvlcsharp) and [VLC](https://www.videolan.org/), [FluentFTP](https://github.com/robinrodricks/FluentFTP), and [VirtualizingWrapPanel](https://github.com/sbaeumlisberger/VirtualizingWrapPanel).

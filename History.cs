@@ -45,6 +45,14 @@ public static class History
         Save();
     }
 
+    /// <summary>Adds history from a backup; where both know a video, the later viewing wins.</summary>
+    public static void Merge(string json)
+    {
+        foreach (var (path, theirs) in JsonSerializer.Deserialize<Dictionary<string, Entry>>(json) ?? [])
+            if (!Entries.TryGetValue(path, out var mine) || theirs.When > mine.When) Entries[path] = theirs;
+        Save();
+    }
+
     public static void Clear()
     {
         Entries.Clear();

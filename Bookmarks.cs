@@ -46,6 +46,12 @@ public static class Bookmarks
         Save();
     }
 
+    public static void Merge(string json)
+    {
+        foreach (var (path, spots) in JsonSerializer.Deserialize<Dictionary<string, List<double>>>(json) ?? [])
+            foreach (var spot in spots) Add(path, spot);
+    }
+
     static void Save()
     {
         try
