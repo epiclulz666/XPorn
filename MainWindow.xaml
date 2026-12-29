@@ -1,0 +1,371 @@
+<Window x:Class="Reel.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:WpfToolkit.Controls;assembly=VirtualizingWrapPanel"
+        Title="XPorn" Icon="app.ico" Width="1280" Height="820" MinWidth="820" MinHeight="500"
+        Style="{StaticResource XpWindow}" WindowStartupLocation="CenterScreen">
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="Show"/>
+    <LinearGradientBrush x:Key="FolderBack" StartPoint="0,0" EndPoint="0,1">
+      <GradientStop Color="#F7E08B" Offset="0"/>
+      <GradientStop Color="#E0B643" Offset="1"/>
+    </LinearGradientBrush>
+    <!-- One titled box in the blue side pane. -->
+    <Style x:Key="TaskBox" TargetType="HeaderedContentControl">
+      <Setter Property="Margin" Value="0,0,0,12"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="HeaderedContentControl">
+            <StackPanel>
+              <Border CornerRadius="5,5,0,0" Padding="10,5">
+                <Border.Background>
+                  <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#FFFFFF" Offset="0.3"/>
+                    <GradientStop Color="#C6D3F7" Offset="1"/>
+                  </LinearGradientBrush>
+                </Border.Background>
+                <TextBlock Text="{TemplateBinding Header}" FontWeight="Bold" Foreground="{StaticResource Link}"/>
+              </Border>
+              <Border Background="#D6DFF7" BorderBrush="White" BorderThickness="1,0,1,1" Padding="11,7">
+                <ContentPresenter/>
+              </Border>
+            </StackPanel>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="GreenDot" TargetType="Border">
+      <Setter Property="Width" Value="24"/>
+      <Setter Property="Height" Value="24"/>
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="Background" Value="{StaticResource Green}"/>
+    </Style>
+    <Style x:Key="Glyph" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+          
+            <Style x:Key="CardItem" TargetType="ListBoxItem">
+              <Setter Property="Padding" Value="0"/>
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="card" Margin="5" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                      <ContentPresenter/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="card" Property="Background" Value="#EEF3FC"/>
+                        <Setter TargetName="card" Property="BorderBrush" Value="#C1D2EE"/>
+                      </Trigger>
+                      <Trigger Property="IsSelected" Value="True">
+                        <Setter TargetName="card" Property="Background" Value="#E0E9F8"/>
+                        <Setter TargetName="card" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          
+          
+            <DataTemplate x:Key="CardTemplate">
+              <Grid Loaded="Card_Loaded" DataContextChanged="Card_Changed" ToolTip="{Binding Name}" MouseEnter="Card_Enter" MouseLeave="Card_Leave">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="*"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid Margin="6,6,6,0">
+                  <!-- Folders sit inside a yellow folder shape. -->
+                  <Path Stretch="Fill" Fill="{StaticResource FolderBack}" Stroke="#B58F2A"
+                        Data="M0,6 L3,0 L38,0 L45,8 L100,8 L100,100 L0,100 Z"
+                        Visibility="{Binding IsFolder, Converter={StaticResource Show}}"/>
+                  <Border x:Name="picture" ClipToBounds="True">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Setter Property="BorderBrush" Value="#ACA899"/>
+                        <Setter Property="BorderThickness" Value="1"/>
+                        <Setter Property="Background" Value="#F6F5EF"/>
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsFolder}" Value="True">
+                            <Setter Property="Margin" Value="7,16,7,7"/>
+                            <Setter Property="Background" Value="#FFF6CC"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <Grid>
+                      <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="36"
+                                 Foreground="#B9A45E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      <Border>
+                        <Border.Style>
+                          <Style TargetType="Border">
+                            <Setter Property="Background">
+                              <Setter.Value>
+                                <ImageBrush ImageSource="{Binding Thumb}" Stretch="UniformToFill"/>
+                              </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding Thumb}" Value="{x:Null}">
+                                <Setter Property="Background" Value="Transparent"/>
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </Border.Style>
+                      </Border>
+                      <Image Source="{Binding Preview}" Stretch="UniformToFill"/>
+                      <Border Background="#C0000000" Padding="4,1" Margin="4" HorizontalAlignment="Left" VerticalAlignment="Top">
+                        <Border.Style>
+                          <Style TargetType="Border">
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding Badge}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding Badge}" Foreground="#FFD24A" FontFamily="Segoe UI Symbol"/>
+                      </Border>
+                      <Border Height="5" VerticalAlignment="Bottom" Background="#3CC43C" RenderTransformOrigin="0,0">
+                        <Border.RenderTransform>
+                          <ScaleTransform ScaleX="{Binding Progress}"/>
+                        </Border.RenderTransform>
+                      </Border>
+                      <Border Background="#C0000000" Padding="4,1" Margin="4,4,4,7"
+                              HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                        <Border.Style>
+                          <Style TargetType="Border">
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding Duration}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding Duration}" FontSize="11" Foreground="White"/>
+                      </Border>
+                    </Grid>
+                  </Border>
+                </Grid>
+                <StackPanel Grid.Row="1" Margin="6,4,6,5">
+                  <Border HorizontalAlignment="Center" Padding="3,1">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                            <Setter Property="Background" Value="{StaticResource Accent}"/>
+                            <Setter Property="TextElement.Foreground" Value="White"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                  </Border>
+                  <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{StaticResource Dim}" HorizontalAlignment="Center"/>
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          
+    <Style x:Key="HomeItem" TargetType="ListBoxItem" BasedOn="{StaticResource CardItem}">
+      <Setter Property="Width" Value="232"/>
+      <Setter Property="Height" Value="192"/>
+    </Style>
+    <!-- A plain wrapping row: no scroll bar of its own, so the wheel moves the whole page. -->
+    <Style x:Key="HomeList" TargetType="ListBox">
+      <Setter Property="ItemTemplate" Value="{StaticResource CardTemplate}"/>
+      <Setter Property="ItemContainerStyle" Value="{StaticResource HomeItem}"/>
+      <Setter Property="Foreground" Value="{StaticResource Text}"/>
+      <Setter Property="ItemsPanel">
+        <Setter.Value><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></Setter.Value>
+      </Setter>
+      <Setter Property="Template">
+        <Setter.Value><ControlTemplate TargetType="ListBox"><ItemsPresenter/></ControlTemplate></Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Heading" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="{StaticResource Link}"/>
+      <Setter Property="Margin" Value="5,8,0,2"/>
+    </Style>
+  </Window.Resources>
+
+  <Grid>
+  <Grid x:Name="Browse">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <StackPanel Background="{StaticResource Panel}">
+      <Border BorderBrush="#D8D2BD" BorderThickness="0,0,0,1" Padding="6,3">
+        <DockPanel>
+          <Button x:Name="BackButton" Style="{StaticResource Tool}" ToolTip="Back (Backspace)" Click="Back_Click">
+            <StackPanel Orientation="Horizontal">
+              <Border Style="{StaticResource GreenDot}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE72B;"/></Border>
+              <TextBlock Text="Back" VerticalAlignment="Center" Margin="6,0,2,0"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="UpButton" Style="{StaticResource Tool}" ToolTip="Up one folder" Click="Up_Click">
+            <StackPanel Orientation="Horizontal">
+              <Border Style="{StaticResource GreenDot}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE74A;"/></Border>
+              <TextBlock Text="Up" VerticalAlignment="Center" Margin="6,0,2,0"/>
+            </StackPanel>
+          </Button>
+          <Button Style="{StaticResource Tool}" ToolTip="Refresh (F5)" Click="Refresh_Click">
+            <StackPanel Orientation="Horizontal">
+              <Border Style="{StaticResource GreenDot}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE72C;"/></Border>
+              <TextBlock Text="Refresh" VerticalAlignment="Center" Margin="6,0,2,0"/>
+            </StackPanel>
+          </Button>
+          <Grid DockPanel.Dock="Right" Width="200" VerticalAlignment="Center">
+            <TextBox x:Name="SearchBox" TextChanged="Search_Changed"/>
+            <TextBlock x:Name="SearchHint" Text="Search your library" Foreground="{StaticResource Dim}"
+                       Margin="7,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </Grid>
+          <Border/>
+        </DockPanel>
+      </Border>
+      <DockPanel Margin="8,3,6,4">
+        <TextBlock Text="Address" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+        <TextBox x:Name="PathBox" KeyDown="Path_KeyDown" ToolTip="Type a path such as \\NAS\videos and press Enter"/>
+      </DockPanel>
+    </StackPanel>
+
+    <DockPanel Grid.Row="1" Background="White">
+      <Border DockPanel.Dock="Left" Width="200">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#7BA2E7" Offset="0"/>
+            <GradientStop Color="#6375D6" Offset="1"/>
+          </LinearGradientBrush>
+        </Border.Background>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="11,12">
+            <HeaderedContentControl Style="{StaticResource TaskBox}" Header="Places">
+              <StackPanel>
+                <Button Style="{StaticResource TaskLink}" Content="Keep watching" ToolTip="Carry on with the last video" Click="KeepWatching_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Home" Click="Home_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Favourites" Click="Favourites_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Browse folders" Click="Browse_Click"/>
+              </StackPanel>
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource TaskBox}" Header="Saved Places">
+              <StackPanel>
+                <StackPanel x:Name="SavedList"/>
+                <Border Height="1" Background="White" Margin="0,4"/>
+                <Button Style="{StaticResource TaskLink}" Content="Save this folder" Click="SavePlace_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Add FTPS server…" Click="AddServer_Click"/>
+              </StackPanel>
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource TaskBox}" Header="Surprise Me">
+              <StackPanel>
+                <Button Style="{StaticResource TaskLink}" Content="Shuffle whole library" Click="ShuffleLibrary_Click"/>
+                <Button x:Name="ShuffleFolderButton" Style="{StaticResource TaskLink}" Content="Shuffle this folder" Click="ShuffleFolder_Click"/>
+              </StackPanel>
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource TaskBox}" Header="Video Tasks">
+              <StackPanel>
+                <Button x:Name="GenerateButton" Style="{StaticResource TaskLink}" Content="Generate all thumbnails"
+                        ToolTip="Make thumbnails for every video in this folder and below" Click="Generate_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Choose a different folder" Click="Choose_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Use this folder as library" Click="Library_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Rescan library" Click="Rescan_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Clear watch history" Click="History_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Clear thumbnail cache" Click="Clear_Click"/>
+              </StackPanel>
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource TaskBox}" Header="Privacy">
+              <StackPanel>
+                <Button Style="{StaticResource TaskLink}" Content="Set or change PIN" Click="Pin_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Lock now" Click="Lock_Click"/>
+              </StackPanel>
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource TaskBox}" Header="View">
+              <StackPanel>
+                <Button x:Name="SortButton" Style="{StaticResource TaskLink}" Click="Sort_Click"/>
+                <TextBlock Text="Thumbnail size" Margin="0,8,0,2"/>
+                <Slider x:Name="SizeSlider" Minimum="180" Maximum="420" ValueChanged="Size_Changed"/>
+              </StackPanel>
+            </HeaderedContentControl>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+      <Grid>
+        <ListBox x:Name="Cards" Background="White" BorderThickness="0" Padding="8,6"
+                 Foreground="{StaticResource Text}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 VirtualizingPanel.IsVirtualizing="True"
+                 VirtualizingPanel.VirtualizationMode="Recycling"
+                 VirtualizingPanel.ScrollUnit="Pixel"
+                 ItemTemplate="{StaticResource CardTemplate}" ItemContainerStyle="{StaticResource CardItem}"
+                 MouseDoubleClick="CardsDoubleClick" KeyDown="CardsKeyDown" ContextMenuOpening="Menu_Opening">
+
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <v:VirtualizingWrapPanel SpacingMode="Uniform"/>
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+
+
+
+
+        </ListBox>
+
+        <ScrollViewer x:Name="Home" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" ScrollChanged="Home_Scrolled">
+          <StackPanel Margin="8,4">
+            <StackPanel x:Name="ContinueRow">
+              <TextBlock Style="{StaticResource Heading}" Text="Keep watching"/>
+              <Border Height="1" Margin="5,0,5,2" Background="#C6D3F7"/>
+              <ListBox x:Name="ContinueList" Style="{StaticResource HomeList}" MouseDoubleClick="CardsDoubleClick"
+                       KeyDown="CardsKeyDown" ContextMenuOpening="Menu_Opening"/>
+            </StackPanel>
+            <StackPanel x:Name="FolderRow">
+              <TextBlock Style="{StaticResource Heading}" Text="All folders"/>
+              <Border Height="1" Margin="5,0,5,2" Background="#C6D3F7"/>
+              <ListBox x:Name="FolderList" Style="{StaticResource HomeList}" MouseDoubleClick="CardsDoubleClick"
+                       KeyDown="CardsKeyDown" ContextMenuOpening="Menu_Opening"/>
+            </StackPanel>
+            <StackPanel x:Name="RecentRow">
+              <TextBlock Style="{StaticResource Heading}" Text="Recently added"/>
+              <Border Height="1" Margin="5,0,5,2" Background="#C6D3F7"/>
+              <ListBox x:Name="RecentList" Style="{StaticResource HomeList}" MouseDoubleClick="CardsDoubleClick"
+                       KeyDown="CardsKeyDown" ContextMenuOpening="Menu_Opening"/>
+            </StackPanel>
+            <StackPanel x:Name="FavouriteRow">
+              <TextBlock Style="{StaticResource Heading}" Text="Favourites"/>
+              <Border Height="1" Margin="5,0,5,2" Background="#C6D3F7"/>
+              <ListBox x:Name="FavouriteList" Style="{StaticResource HomeList}" MouseDoubleClick="CardsDoubleClick"
+                       KeyDown="CardsKeyDown" ContextMenuOpening="Menu_Opening"/>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel x:Name="Message" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40">
+          <TextBlock x:Name="MessageText" FontSize="13" Foreground="{StaticResource Dim}" TextWrapping="Wrap"
+                     TextAlignment="Center" MaxWidth="520"/>
+          <Button x:Name="ChooseButton" Content="Choose a folder…" HorizontalAlignment="Center" Margin="0,14,0,0"
+                  Click="Choose_Click"/>
+        </StackPanel>
+      </Grid>
+    </DockPanel>
+
+    <Border Grid.Row="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}"
+            BorderThickness="0,1,0,0" Padding="8,3">
+      <DockPanel>
+        <TextBlock x:Name="Progress" DockPanel.Dock="Right" Margin="0,0,8,0" Foreground="{StaticResource Link}"/>
+        <TextBlock x:Name="ScanText" DockPanel.Dock="Right" Margin="0,0,16,0" Foreground="{StaticResource Link}"/>
+        <TextBlock x:Name="Status"/>
+      </DockPanel>
+    </Border>
+  </Grid>
+  <!-- The details and player screens sit here, over the folder view. -->
+  <ContentControl x:Name="Page" Focusable="False" Visibility="Collapsed"/>
+  <ContentControl x:Name="LockScreen" Focusable="False" Visibility="Collapsed"/>
+  </Grid>
+</Window>

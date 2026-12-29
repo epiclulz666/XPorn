@@ -1,0 +1,16 @@
+# Build output (the exe is too big for a GitHub repository)
+bin/
+obj/
+dist/
+
+# Local experiments and downloads
+ai/
+
+# The app's own data, in case a copy ends up here
+settings.json
+history.json
+index.json
+favourites.json
+bookmarks.json
+places.json
+thumbs/
