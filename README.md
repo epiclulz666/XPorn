@@ -1,27 +1,100 @@
 # XPorn
 
-A Windows player and organiser for your own adult video collection on a NAS, with a Windows XP look. Built with .NET, WPF and VLC.
+**A Windows player and organiser for your own adult video collection on a NAS, dressed up like it's 2001.**
+
+Point it at a folder on your NAS and you get thumbnails, previews, resume and favourites, all in one self-contained `.exe`.
+
+![Home screen](docs/home.png)
+
+> The screenshots use computer-generated demo footage.
 
 ## Features
 
-- Browse folders over SMB or FTP with TLS (FTPS)
-- Thumbnails, hover previews and scene pictures
-- Keep watching, favourites, star ratings and bookmarks
-- Search, shuffle and saved places
-- Optional PIN lock and a panic key (`` ` ``)
+### Browse your collection
+- Works with **SMB shares** and **FTP over TLS (FTPS)** servers
+- XP-style folders, each with a cover picked from inside it
+- Home screen with Keep watching, All folders, Recently added and Favourites
+- Search across the whole library by file or folder name
+- Sort by name, newest, largest or rating, and resize thumbnails with a slider
+- Shuffle the whole library or just the current folder
+- Skips sample clips and Synology housekeeping folders
 
-The PIN only locks the app. It does not encrypt anything on disk.
+![Browsing folders](docs/folders.png)
 
-## Build
+### See what's in a video before you play it
+- Thumbnails taken from a little way in, so you don't just get title screens
+- Hover over a video to flick through scenes
+- A details page with size, length, resolution and frame rate
+- Ten scene pictures: click one to start there
 
-You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+![Details page](docs/details.png)
+
+### Watch
+- Picks up where you left off
+- Picture previews while you move along the seek bar
+- Bookmarks, marked on the seek bar
+- Playback speed control
+- Use any frame as the video's thumbnail
+- Favourites and star ratings
+
+![Player](docs/player.png)
+
+### Saved places
+Save the folders you use most in the side pane, whether they're on SMB or FTPS, and choose which ones count towards your library.
+
+<img src="docs/add-server.png" alt="Adding an FTPS server" width="380">
+
+- FTPS only: plain FTP and SFTP aren't supported
+- Passwords are kept in Windows Credential Manager
+- Certificates Windows can't verify (such as self-signed ones) are only used once you approve them, and you're warned if one changes
+
+### Privacy
+- Optional PIN lock
+- **Panic key** (`` ` ``): minimises the app at once, and locks it if a PIN is set
+- No accounts and no cloud: settings and thumbnails stay on your PC
+
+![PIN lock](docs/lock.png)
+
+> The PIN only locks the app. It doesn't encrypt anything on disk.
+
+## Keyboard shortcuts
+
+| Key | In the player |
+| --- | --- |
+| `Space` | Play or pause |
+| `←` `→` | Skip 5 seconds (hold `Shift` for 60) |
+| `↑` `↓` | Volume |
+| `M` | Mute |
+| `F` or `F11` | Full screen |
+| `N` `P` | Next or previous video |
+| `B` | Add a bookmark |
+| `T` | Use this frame as the thumbnail |
+| `L` | Favourite |
+| `1` to `5`, `0` | Rate, or clear the rating |
+| `[` `]` | Slower or faster |
+| `Esc` or `Backspace` | Back |
+| `` ` `` | Panic |
+
+## Build it
+
+You need 64-bit Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-This produces `dist\XPorn.exe`, a single self-contained file.
+This produces `dist\XPorn.exe`. .NET and VLC are packed inside, so there's nothing else to install. The build is unsigned, so Windows may warn you or block it.
+
+## Getting started
+
+1. Run `XPorn.exe`.
+2. Choose your video folder, or type a path such as `\\NAS\videos` in the address bar and press Enter.
+3. For FTPS, click **Add FTPS server…** in the side pane. On a Synology, turn FTPS on first under Control Panel → File Services → FTP.
 
 ## Where your data lives
 
 Settings, history and thumbnails are kept in `%LocalAppData%\XPorn`. FTPS passwords are kept in Windows Credential Manager. Neither is part of this repository.
+
+## Built with
+
+[.NET](https://dotnet.microsoft.com/) and WPF, [LibVLCSharp](https://github.com/videolan/libvlcsharp) and [VLC](https://www.videolan.org/), [FluentFTP](https://github.com/robinrodricks/FluentFTP), and [VirtualizingWrapPanel](https://github.com/sbaeumlisberger/VirtualizingWrapPanel).
