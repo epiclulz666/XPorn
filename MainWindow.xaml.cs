@@ -28,6 +28,10 @@ public partial class MainWindow : Window
     int _load;
     CancellationTokenSource? _bulk;
     CancellationTokenSource? _scan;
+    // The library folders the last scan read in full, and when, so Generate all needn't read them again.
+    List<string> _scanned = [];
+    long _scannedAt;
+    const int ScanStaysFresh = 10 * 60 * 1000;
 
     CancellationTokenSource? _hover;
     Item? _hovered;
@@ -342,12 +346,15 @@ public partial class MainWindow : Window
         _scan?.Cancel();
         var run = _scan = new CancellationTokenSource();
         ScanText.Text = "Scanning library…";
+        _scanned = [];
         await LoadFolders();
         if (run.IsCancellationRequested) return;
         var found = new Progress<int>(n => { if (_scan == run) ScanText.Text = $"Scanning library: {n} found"; });
         try
         {
             var failed = await _index.Scan(roots, found, run.Token);
+            _scanned = roots.Except(failed).ToList();
+            _scannedAt = Environment.TickCount64;
             ScanText.Text = failed.Count == 0 ? "" : $"Couldn't reach {string.Join(", ", failed)}";
         }
         catch (OperationCanceledException) { return; }
@@ -694,12 +701,29 @@ public partial class MainWindow : Window
         Progress.Text = "Finding videos…";
         try
         {
-            var videos = await Task.Run(() => Library.Walk(root, run.Token).ToList());
+            var videos = await VideosIn(root, run.Token);
             if (run.IsCancellationRequested) return;
             if (videos.Count == 0) StopBulk();
             else _thumbs.RequestBulk(videos);
         }
         catch (OperationCanceledException) { }
+    }
+
+    /// <summary>Every video under a folder, taken from the library scan where that has just read it.</summary>
+    async Task<List<Item>> VideosIn(string folder, CancellationToken token)
+    {
+        bool Holds(string root) => Paths.IsSame(root, folder) || Paths.IsInside(folder, root);
+
+        if (_scan != null && LibraryRoots().Any(Holds))
+        {
+            Progress.Text = "Waiting for the library scan…";
+            while (_scan != null) await Task.Delay(250, token);
+        }
+        if (Environment.TickCount64 - _scannedAt < ScanStaysFresh && _scanned.Any(Holds))
+            return _index.Items.Where(i => Paths.IsInside(i.Path, folder)).ToList();
+
+        Progress.Text = "Finding videos…";
+        return await Task.Run(() => Library.Walk(folder, token).ToList(), token);
     }
 
     void StopBulk()
