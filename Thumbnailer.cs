@@ -24,6 +24,10 @@ public sealed class Thumbnailer : IDisposable
     readonly LibVLC _vlc = new("--quiet", "--no-audio", "--no-spu", "--no-osd", "--no-video-title-show");
     readonly LinkedList<Item> _visible = new();
     readonly Queue<Item> _bulk = new();
+    // On-screen requests being worked on, and folders that had no picture to show, with when.
+    readonly HashSet<Item> _busy = [];
+    readonly Dictionary<string, long> _noCover = new(StringComparer.OrdinalIgnoreCase);
+    const int LookAgain = 2 * 60 * 1000;
     readonly HashSet<string> _failed = new(StringComparer.OrdinalIgnoreCase);
     readonly SemaphoreSlim _signal = new(0);
     readonly object _lock = new();
@@ -218,10 +222,18 @@ public sealed class Thumbnailer : IDisposable
         return file;
     }
 
+    // Called again and again as the screen scrolls, so one that is already in hand is not added twice.
     public void Request(Item item)
     {
         if (item.Thumb != null) return;
-        lock (_lock) _visible.AddFirst(item);
+        lock (_lock)
+        {
+            if (_busy.Contains(item)) return;
+            if (item.IsFolder && _noCover.TryGetValue(item.Path, out var when) && Environment.TickCount64 - when < LookAgain) return;
+            bool waiting = _visible.Remove(item);
+            _visible.AddFirst(item); // newest first either way
+            if (waiting) return;
+        }
         _signal.Release();
     }
 
@@ -256,7 +268,7 @@ public sealed class Thumbnailer : IDisposable
             bool bulk = false;
             lock (_lock)
             {
-                if (_visible.First is { } node) { item = node.Value; _visible.RemoveFirst(); }
+                if (_visible.First is { } node) { item = node.Value; _visible.RemoveFirst(); _busy.Add(item); }
                 else bulk = _bulk.TryDequeue(out item);
             }
             if (item == null) continue;
@@ -270,6 +282,15 @@ public sealed class Thumbnailer : IDisposable
             }
             catch (OperationCanceledException) { }
             catch (Exception) { lock (_lock) Note(_couldNot, item.Path); } // one unreadable file must not stop the queue
+            finally
+            {
+                if (!bulk)
+                    lock (_lock)
+                    {
+                        _busy.Remove(item);
+                        if (item.IsFolder && item.Thumb == null) _noCover[item.Path] = Environment.TickCount64;
+                    }
+            }
 
             if (!bulk) continue;
             int left;
@@ -282,7 +303,12 @@ public sealed class Thumbnailer : IDisposable
     {
         if (item.IsFolder)
         {
-            var cover = Library.Cover(item.Path);
+            Item? cover;
+            using (Job job = Track(item, "Folder cover"))
+            {
+                job.Step = "Looking for a video in the folder";
+                cover = Library.Cover(item.Path);
+            }
             if (cover == null) return;
             await Process(cover, show: true);
             item.Thumb = cover.Thumb;
