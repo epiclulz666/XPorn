@@ -11,7 +11,7 @@ public static class Ftp
 {
     // Servers limit how many connections one account may hold. Thumbnails may use all but two,
     // so there is always room for playback and browsing.
-    const int Connections = 4, BackgroundConnections = 2;
+    const int Connections = 10, BackgroundConnections = 8;
 
     sealed class Pool
     {

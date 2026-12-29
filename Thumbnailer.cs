@@ -15,7 +15,8 @@ namespace Reel;
 /// </summary>
 public sealed class Thumbnailer : IDisposable
 {
-    public const int Workers = 2;
+    public const int Workers = 8, LocalWorkers = 2;
+    readonly SemaphoreSlim _local = new(LocalWorkers);
     const uint MaxWidth = 480;
 
     public static readonly string CacheFolder = Path.Combine(Settings.Folder, "thumbs");
@@ -239,7 +240,13 @@ public sealed class Thumbnailer : IDisposable
             }
             if (item == null) continue;
 
-            try { await Process(item, show: !bulk); }
+            var gate = Paths.IsRemote(item.Path) ? null : _local;
+            try
+            {
+                if (gate != null) await gate.WaitAsync(_stop.Token);
+                try { await Process(item, show: !bulk); }
+                finally { gate?.Release(); }
+            }
             catch (OperationCanceledException) { }
             catch (Exception) { lock (_lock) Note(_couldNot, item.Path); } // one unreadable file must not stop the queue
 
