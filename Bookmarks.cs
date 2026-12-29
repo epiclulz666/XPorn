@@ -20,6 +20,8 @@ public static class Bookmarks
         return new(StringComparer.OrdinalIgnoreCase);
     }
 
+    public static IEnumerable<KeyValuePair<string, List<double>>> All => Entries;
+
     public static IReadOnlyList<double> Get(string path) => Entries.TryGetValue(path, out var list) ? list : [];
 
     /// <summary>Name of the cached picture for a bookmark.</summary>

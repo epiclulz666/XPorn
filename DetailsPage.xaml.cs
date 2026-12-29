@@ -37,6 +37,7 @@ public partial class DetailsPage : UserControl
             StarRow.Children.Add(star);
         }
         ShowMarks();
+        ShowTags();
 
         double resume = History.Position(item.Path);
         PlayButton.Content = resume > 0 ? $"▶  Resume at {Time(resume)}" : "▶  Play";
@@ -64,13 +65,28 @@ public partial class DetailsPage : UserControl
         }
     }
 
+    void ShowTags()
+    {
+        var tags = Tags.Get(_item.Path);
+        TagText.Text = tags.Count > 0 ? "Tags: " + string.Join(", ", tags) : "No tags yet";
+    }
+
+    void EditTags()
+    {
+        if (Window.GetWindow(this) is { } window) TagDialog.Edit(window, _item);
+        ShowTags();
+    }
+
+    void Tags_Click(object sender, RoutedEventArgs e) => EditTags();
+
     void Rate(int stars) { Marks.Rate(_item, stars); ShowMarks(); }
 
     void Favourite_Click(object sender, RoutedEventArgs e) { Marks.ToggleFavourite(_item); ShowMarks(); }
 
     public void HandleKey(KeyEventArgs e)
     {
-        if (e.Key == Key.L) { Marks.ToggleFavourite(_item); ShowMarks(); }
+        if (e.Key == Key.G) EditTags();
+        else if (e.Key == Key.L) { Marks.ToggleFavourite(_item); ShowMarks(); }
         else if (e.Key is >= Key.D0 and <= Key.D5) Rate(e.Key - Key.D0);
         else if (e.Key is >= Key.NumPad0 and <= Key.NumPad5) Rate(e.Key - Key.NumPad0);
         else return;

@@ -8,8 +8,19 @@ using MediaPlayer = LibVLCSharp.Shared.MediaPlayer;
 
 namespace Reel;
 
+/// <summary>Surf jumps into random spots; Reel plays bookmarked moments one after another.</summary>
+public enum PlayMode { Normal, Surf, Reel }
+
 public partial class PlayerPage : UserControl
 {
+    // How long each bookmarked moment plays for in the highlight reel.
+    const double MomentSeconds = 30;
+
+    public PlayMode Mode { get; }
+    readonly IReadOnlyList<double>? _moments;
+    double _jumpTo;     // surfing: how far in to jump once the length is known
+    double _watched;    // seconds this one has actually played
+    DateTime _started;
     readonly List<Item> _videos;
     readonly Settings _settings;
     readonly Thumbnailer _thumbs;
@@ -39,8 +50,11 @@ public partial class PlayerPage : UserControl
     /// <summary>The user wants to go back to the previous screen.</summary>
     public event Action? Back;
 
-    public PlayerPage(List<Item> videos, int index, double startAt, Settings settings, Thumbnailer thumbs)
+    public PlayerPage(List<Item> videos, int index, double startAt, Settings settings, Thumbnailer thumbs,
+        PlayMode mode = PlayMode.Normal, IReadOnlyList<double>? moments = null)
     {
+        Mode = mode;
+        _moments = moments;
         _videos = videos;
         _startAt = startAt;
         _index = index;
@@ -92,6 +106,8 @@ public partial class PlayerPage : UserControl
 
     void Play(int index, double? startAt = null)
     {
+        // Surfing and the reel go round and round.
+        if (Mode != PlayMode.Normal) index = (index + _videos.Count) % _videos.Count;
         if (index < 0 || index >= _videos.Count) return;
         Remember();
         _index = index;
@@ -99,7 +115,15 @@ public partial class PlayerPage : UserControl
         ShowMarks();
 
         using var media = Bridge.Media(_vlc, item.Path);
-        double start = startAt ?? History.Position(item.Path);
+        double start = Mode switch
+        {
+            PlayMode.Reel => _moments![index],
+            PlayMode.Surf => 0,
+            _ => startAt ?? History.Position(item.Path)
+        };
+        _jumpTo = Mode == PlayMode.Surf ? 0.1 + Random.Shared.NextDouble() * 0.65 : 0;
+        _watched = 0;
+        _started = DateTime.UtcNow;
         if (start > 0) media.AddOption(FormattableString.Invariant($":start-time={start:0.###}"));
         _playing = item;
         _nextSave = DateTime.UtcNow.AddSeconds(10);
@@ -113,7 +137,13 @@ public partial class PlayerPage : UserControl
     {
         var item = Current;
         Marks.Apply(item);
-        TitleText.Text = item.Stars > 0 ? $"{item.Name}   {new string('★', item.Stars)}" : item.Name;
+        var title = item.Stars > 0 ? $"{item.Name}   {new string('★', item.Stars)}" : item.Name;
+        TitleText.Text = Mode switch
+        {
+            PlayMode.Surf => $"Channel surfing (N for next)  ·  {title}",
+            PlayMode.Reel => $"Highlight {_index + 1} of {_videos.Count}  ·  {title}",
+            _ => title
+        };
         FavouriteButton.Content = item.Favourite ? "♥" : "♡";
     }
 
@@ -220,7 +250,7 @@ public partial class PlayerPage : UserControl
     // Notes where the current video is up to, for resuming.
     void Remember()
     {
-        if (_playing == null || _player.Length <= 0) return;
+        if (Mode != PlayMode.Normal || _playing == null || _player.Length <= 0) return;
         double length = _player.Length / 1000.0;
         History.Record(_playing, _player.State == VLCState.Ended ? length : _player.Time / 1000.0, length);
     }
@@ -235,6 +265,7 @@ public partial class PlayerPage : UserControl
 
     void Tick()
     {
+        if (Mode != PlayMode.Normal && MoveOn()) return;
         long time = Math.Max(0, _player.Time), length = Math.Max(0, _player.Length);
         TimeText.Text = Format(time);
         if (_player.IsPlaying && DateTime.UtcNow > _nextSave)
@@ -258,6 +289,27 @@ public partial class PlayerPage : UserControl
             SeekPreview.Visibility = Visibility.Collapsed;
             Overlay.Cursor = Cursors.None;
         }
+    }
+
+    // True if it went to the next video.
+    bool MoveOn()
+    {
+        if (_jumpTo > 0 && _player.IsPlaying && _player.Length > 0)
+        {
+            _player.Time = (long)(_jumpTo * _player.Length);
+            _jumpTo = 0;
+        }
+        if (_player.IsPlaying) _watched += _timer.Interval.TotalSeconds * _player.Rate;
+        bool over = _player.State is VLCState.Ended or VLCState.Error && DateTime.UtcNow - _started > TimeSpan.FromSeconds(2);
+        if (!over && !(Mode == PlayMode.Reel && _watched >= MomentSeconds)) return false;
+        Play(_index + 1);
+        return true;
+    }
+
+    void EditTags()
+    {
+        if (Window.GetWindow(this) is { } window) TagDialog.Edit(window, Current);
+        Overlay.Focus();
     }
 
     static string Format(long milliseconds)
@@ -340,6 +392,7 @@ public partial class PlayerPage : UserControl
             case Key.T: Snapshot(); break;
             case Key.L: Favourite(); break;
             case Key.B: Bookmark(); break;
+            case Key.G: EditTags(); break;
             case >= Key.D0 and <= Key.D5: Rate(e.Key - Key.D0); break;
             case >= Key.NumPad0 and <= Key.NumPad5: Rate(e.Key - Key.NumPad0); break;
             case Key.OemOpenBrackets: ChangeSpeed(Math.Max(0, _speed - 1)); break;

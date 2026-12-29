@@ -30,6 +30,44 @@ public sealed class Thumbnailer : IDisposable
 
     public event Action<int>? BulkRemaining;
 
+    // ---- what is going on, for the status window
+
+    public sealed class Job(Item item, string what) : IDisposable
+    {
+        public string Name { get; } = item.Name;
+        public string Folder { get; } = Paths.Parent(item.Path) ?? "";
+        public string What { get; } = what;
+        public System.Diagnostics.Stopwatch Time { get; } = System.Diagnostics.Stopwatch.StartNew();
+        public volatile string Step = "Starting";
+        internal Action<Job>? Finished;
+        public void Dispose() => Finished?.Invoke(this);
+    }
+
+    public sealed record Activity(List<Job> Active, int OnScreen, int Bulk, int Made, List<string> Finished, List<string> Failed);
+
+    readonly List<Job> _jobs = [];
+    readonly List<string> _finished = [], _couldNot = [];
+    int _made;
+
+    Job Track(Item item, string what)
+    {
+        var job = new Job(item, what) { Finished = done => { lock (_lock) _jobs.Remove(done); } };
+        lock (_lock) _jobs.Add(job);
+        return job;
+    }
+
+    public Activity Snapshot()
+    {
+        lock (_lock) return new([.. _jobs], _visible.Count, _bulk.Count, _made, [.. _finished], [.. _couldNot]);
+    }
+
+    // Newest first, and only as many as are worth reading.
+    static void Note(List<string> list, string line)
+    {
+        list.Insert(0, line);
+        if (list.Count > 100) list.RemoveAt(100);
+    }
+
     public sealed record VideoInfo(double Seconds, uint Width, uint Height, double FrameRate,
         string VideoCodec, string Audio, double AspectFix);
 
@@ -82,6 +120,8 @@ public sealed class Thumbnailer : IDisposable
     {
         var file = CacheFile(item, $"_s{index}.jpg");
         if (File.Exists(file)) return Load(file);
+        using var job = Track(item, "Scene picture");
+        job.Step = $"Grabbing the frame at {Clock(seconds)}";
         var (frame, _) = await Grab(item.Path, seconds, aspectFix);
         if (frame != null) Save(frame, file);
         return frame;
@@ -108,7 +148,10 @@ public sealed class Thumbnailer : IDisposable
         await _onDemand.WaitAsync(_stop.Token);
         try
         {
+            using var job = Track(item, "Scene picture");
+            job.Step = "Reading the file";
             var info = await Info(item);
+            job.Step = $"Grabbing the frame at {Clock(seconds)}";
             var (frame, _) = await Grab(item.Path, seconds, info.AspectFix);
             if (frame != null) Save(frame, CacheFile(item, $"_{name}.jpg"));
             return frame;
@@ -197,7 +240,8 @@ public sealed class Thumbnailer : IDisposable
             if (item == null) continue;
 
             try { await Process(item, show: !bulk); }
-            catch (Exception) { } // one unreadable file must not stop the queue
+            catch (OperationCanceledException) { }
+            catch (Exception) { lock (_lock) Note(_couldNot, item.Path); } // one unreadable file must not stop the queue
 
             if (!bulk) continue;
             int left;
@@ -276,6 +320,8 @@ public sealed class Thumbnailer : IDisposable
 
     async Task<bool> Generate(Item item, double? fraction = null)
     {
+        using var job = Track(item, "Thumbnail");
+        job.Step = "Reading the file";
         var probe = await Parse(item.Path);
         long length = probe.Duration;
 
@@ -290,13 +336,22 @@ public sealed class Thumbnailer : IDisposable
         BitmapSource? best = null;
         foreach (var seconds in GrabTimes(length / 1000.0, fraction))
         {
+            job.Step = $"Grabbing the frame at {Clock(seconds)}";
             var (frame, brightness) = await Grab(item.Path, seconds, aspectFix);
             if (frame != null) best = frame;
             if (frame == null || brightness > 24) break;
         }
         // Short or badly indexed files may not seek; fall back to the start.
-        best ??= (await Grab(item.Path, 0, aspectFix)).Frame;
-        if (best == null) return false;
+        if (best == null)
+        {
+            job.Step = "Trying the first frame";
+            best = (await Grab(item.Path, 0, aspectFix)).Frame;
+        }
+        if (best == null)
+        {
+            lock (_lock) Note(_couldNot, item.Path);
+            return false;
+        }
 
         Save(best, CacheFile(item, ".jpg"));
         if (length > 0)
@@ -304,8 +359,15 @@ public sealed class Thumbnailer : IDisposable
             var time = TimeSpan.FromMilliseconds(length);
             File.WriteAllText(CacheFile(item, ".txt"), time.ToString(time.TotalHours >= 1 ? @"h\:mm\:ss" : @"m\:ss"));
         }
+        lock (_lock)
+        {
+            _made++;
+            Note(_finished, $"{item.Name}  ({job.Time.Elapsed.TotalSeconds:0.0} s)");
+        }
         return true;
     }
+
+    static string Clock(double seconds) => TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
 
     async Task<(BitmapSource? Frame, double Brightness)> Grab(string path, double seconds, double aspectFix)
     {

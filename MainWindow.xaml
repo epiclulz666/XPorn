@@ -262,9 +262,14 @@
                 <Button Style="{StaticResource TaskLink}" Content="Add FTPS server…" Click="AddServer_Click"/>
               </StackPanel>
             </HeaderedContentControl>
+            <HeaderedContentControl x:Name="TagBox" Style="{StaticResource TaskBox}" Header="Your Tags" Visibility="Collapsed">
+              <StackPanel x:Name="TagList"/>
+            </HeaderedContentControl>
             <HeaderedContentControl Style="{StaticResource TaskBox}" Header="Surprise Me">
               <StackPanel>
                 <Button Style="{StaticResource TaskLink}" Content="Shuffle whole library" Click="ShuffleLibrary_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Channel surfing" ToolTip="Jumps into random videos. Press N for the next one" Click="Surf_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Highlight reel" ToolTip="Plays your bookmarked moments back to back" Click="Reel_Click"/>
                 <Button x:Name="ShuffleFolderButton" Style="{StaticResource TaskLink}" Content="Shuffle this folder" Click="ShuffleFolder_Click"/>
               </StackPanel>
             </HeaderedContentControl>
@@ -272,6 +277,7 @@
               <StackPanel>
                 <Button x:Name="GenerateButton" Style="{StaticResource TaskLink}" Content="Generate all thumbnails"
                         ToolTip="Make thumbnails for every video in this folder and below" Click="Generate_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Thumbnail status…" ToolTip="See what is being made right now" Click="Status_Click"/>
                 <Button Style="{StaticResource TaskLink}" Content="Choose a different folder" Click="Choose_Click"/>
                 <Button Style="{StaticResource TaskLink}" Content="Use this folder as library" Click="Library_Click"/>
                 <Button Style="{StaticResource TaskLink}" Content="Rescan library" Click="Rescan_Click"/>

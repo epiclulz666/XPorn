@@ -17,6 +17,10 @@ Point it at a folder on your NAS and you get thumbnails, previews, resume and fa
 - Search across the whole library by file or folder name
 - Sort by name, newest, largest or rating, and resize thumbnails with a slider
 - Shuffle the whole library or just the current folder
+- **Your own tags:** label videos with performers, studios or anything else, then click a tag or search for it
+- **Channel surfing:** jumps into random spots in random videos; press `N` for the next
+- **Highlight reel:** plays your bookmarked moments back to back, 30 seconds each
+- A live thumbnail status window shows what is being built and what failed
 - Skips sample clips and Synology housekeeping folders
 
 ![Browsing folders](docs/folders.png)
@@ -68,6 +72,7 @@ Save the folders you use most in the side pane, whether they're on SMB or FTPS, 
 | `F` or `F11` | Full screen |
 | `N` `P` | Next or previous video |
 | `B` | Add a bookmark |
+| `G` | Edit tags |
 | `T` | Use this frame as the thumbnail |
 | `L` | Favourite |
 | `1` to `5`, `0` | Rate, or clear the rating |

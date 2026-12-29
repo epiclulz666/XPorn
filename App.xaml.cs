@@ -26,6 +26,7 @@ public partial class App : Application
     public static void Panic()
     {
         var main = (MainWindow)Current.MainWindow;
+        main.CloseStatus();
         main.WindowState = WindowState.Minimized;
         main.ShowBrowse();
         main.Lock();
@@ -76,7 +77,7 @@ public partial class App : Application
         return Dialog(owner, question, box, box) ? box.Password : null;
     }
 
-    public static bool Dialog(Window owner, string question, UIElement? input, Control? focus = null)
+    public static bool Dialog(Window owner, string question, UIElement? input, Control? focus = null, bool panic = false)
     {
         var dialog = new Window
         {
@@ -86,6 +87,14 @@ public partial class App : Application
             Style = (Style)Current.FindResource("XpWindow")
         };
         XpFrame(dialog);
+        // Lets the panic key work from a dialog that shows names.
+        if (panic) dialog.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != PanicKey) return;
+            e.Handled = true;
+            dialog.DialogResult = false;
+            Current.Dispatcher.BeginInvoke(Panic);
+        };
         if (focus != null) dialog.Loaded += (_, _) => focus.Focus();
 
         var ok = new Button { Content = "OK", MinWidth = 76, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };

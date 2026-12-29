@@ -12,7 +12,7 @@ namespace Reel;
 
 public partial class MainWindow : Window
 {
-    enum View { Home, Folder, Favourites }
+    enum View { Home, Folder, Favourites, Tag }
 
     static readonly string[] Sorts = ["Name", "Newest", "Largest", "Rating"];
     const int HomeRow = 8;
@@ -45,6 +45,12 @@ public partial class MainWindow : Window
         _settings.Sort = Math.Clamp(_settings.Sort, 0, Sorts.Length - 1);
         SortButton.Content = "Sort: " + Sorts[_settings.Sort];
         ShowPlaces();
+        ShowTags();
+        Tags.Changed += () =>
+        {
+            ShowTags();
+            if (_view == View.Tag && Page.Content == null) Render();
+        };
         Loaded += async (_, _) =>
         {
             ApplySize();
@@ -161,6 +167,7 @@ public partial class MainWindow : Window
         {
             View.Home => "Home",
             View.Favourites => "Favourites",
+            View.Tag => $"Tag: {_tag}",
             _ => _path
         };
         BackButton.IsEnabled = query.Length > 0 || _view != View.Home;
@@ -175,6 +182,7 @@ public partial class MainWindow : Window
     {
         IEnumerable<Item> source;
         if (_view == View.Favourites) source = Favourites();
+        else if (_view == View.Tag) source = Tagged(_tag);
         else if (query.Length > 0 && _index.Items.Count > 0) source = _index.Items;
         else source = _items;
 
@@ -184,7 +192,7 @@ public partial class MainWindow : Window
             var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             source = source.Where(i =>
             {
-                var text = _index.Below(i.Path) ?? i.Name;
+                var text = (_index.Below(i.Path) ?? i.Name) + " " + string.Join(" ", Tags.Get(i.Path));
                 return words.All(w => text.Contains(w, StringComparison.CurrentCultureIgnoreCase));
             });
         }
@@ -207,6 +215,7 @@ public partial class MainWindow : Window
         if (list.Count > 0) return;
         ShowMessage(query.Length > 0 ? "Nothing matches."
             : _view == View.Favourites ? "No favourites yet. Right-click a video to add one."
+            : _view == View.Tag ? "Nothing has this tag."
             : "No folders or videos here.", false);
     }
 
@@ -420,6 +429,60 @@ public partial class MainWindow : Window
         SetPage(player);
     }
 
+    void Surf_Click(object sender, RoutedEventArgs e)
+    {
+        var videos = (_index.Items.Count > 0 ? _index.Items : _items.Where(i => !i.IsFolder))
+            .OrderBy(_ => Random.Shared.Next()).ToList();
+        if (videos.Count == 0) ScanText.Text = "Nothing to surf yet";
+        else ShowSpecial(new PlayerPage(videos, 0, 0, _settings, _thumbs, PlayMode.Surf));
+    }
+
+    void Reel_Click(object sender, RoutedEventArgs e)
+    {
+        var moments = Bookmarks.All
+            .SelectMany(b => Known(b.Key) is { } item ? b.Value.Select(at => (item, at)) : [])
+            .OrderBy(_ => Random.Shared.Next()).ToList();
+        if (moments.Count == 0) ScanText.Text = "Bookmark some moments first (press B while watching)";
+        else ShowSpecial(new PlayerPage(moments.Select(x => x.item).ToList(), 0, 0, _settings, _thumbs,
+            PlayMode.Reel, moments.Select(x => x.at).ToList()));
+    }
+
+    // Surfing and the reel go straight back to browsing.
+    void ShowSpecial(PlayerPage player)
+    {
+        player.Back += ShowBrowse;
+        SetPage(player);
+    }
+
+    // Null for a video that has gone from the library.
+    Item? Known(string path) => _index.Find(path)
+        ?? (_index.Covers(path) ? null : LibraryIndex.ToItem(path, 0, default, default));
+
+    // ---- tags
+
+    string _tag = "";
+
+    IEnumerable<Item> Tagged(string tag)
+    {
+        foreach (var (path, entry) in Tags.With(tag))
+        {
+            if (_index.Find(path) is { } known) yield return known;
+            else if (!_index.Covers(path)) yield return LibraryIndex.ToItem(path, entry.Size, entry.Modified, entry.Modified);
+        }
+    }
+
+    void ShowTags()
+    {
+        TagList.Children.Clear();
+        foreach (var (name, count) in Tags.All())
+        {
+            var link = new Button { Style = (Style)FindResource("TaskLink"), Content = $"{name} ({count})" };
+            link.Click += (_, _) => { _tag = name; Show(View.Tag); };
+            TagList.Children.Add(link);
+        }
+        TagBox.Visibility = TagList.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     /// <summary>Leaves the details or player screen and returns to the folder view.</summary>
     public void ShowBrowse()
     {
@@ -495,7 +558,7 @@ public partial class MainWindow : Window
     async Task GoBack()
     {
         if (SearchBox.Text.Length > 0) SearchBox.Text = "";
-        else if (_view == View.Favourites) Show(View.Home);
+        else if (_view is View.Favourites or View.Tag) Show(View.Home);
         else if (_view == View.Home) return;
         else if (_history.TryPop(out var previous)) await Open(previous, remember: false);
         else Show(View.Home);
@@ -617,6 +680,21 @@ public partial class MainWindow : Window
         _thumbs.ClearBulk();
     }
 
+    StatusWindow? _status;
+
+    void Status_Click(object sender, RoutedEventArgs e)
+    {
+        if (_status == null)
+        {
+            _status = new StatusWindow(_thumbs) { Owner = this };
+            _status.Closed += (_, _) => _status = null;
+            _status.Show();
+        }
+        else _status.Activate();
+    }
+
+    public void CloseStatus() => _status?.Close();
+
     void ShowProgress(int left)
     {
         Progress.Text = left > 0 ? $"Thumbnails: {left} to go" : "";
@@ -666,6 +744,7 @@ public partial class MainWindow : Window
     {
         if (Locked || !LockPage.IsSet(_settings)) return;
         ShowBrowse();
+        CloseStatus(); // it lists file names
         StopPreview();
         _unlocked = new TaskCompletionSource();
         var page = new LockPage(_settings);
@@ -727,6 +806,7 @@ public partial class MainWindow : Window
         if (!item.IsFolder)
         {
             Add(item.Favourite ? "Remove from favourites" : "Add to favourites", () => Mark(() => Marks.ToggleFavourite(item)));
+            Add("Tags…", () => TagDialog.Edit(this, item));
             menu.Items.Add(new Separator());
             for (int stars = 5; stars >= 1; stars--)
             {
