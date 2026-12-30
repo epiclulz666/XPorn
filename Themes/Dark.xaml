@@ -1,0 +1,66 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- After XP's own black style, Royale Noir: glossy black bars, charcoal panels, the same green and orange. -->
+  <SolidColorBrush x:Key="Bg" Color="#17181C"/>
+  <SolidColorBrush x:Key="Panel" Color="#2A2B30"/>
+  <SolidColorBrush x:Key="Line" Color="#4A4C55"/>
+  <SolidColorBrush x:Key="Accent" Color="#3A6FD0"/>
+  <SolidColorBrush x:Key="Text" Color="#E8E8EC"/>
+  <SolidColorBrush x:Key="Dim" Color="#A2A4AE"/>
+  <SolidColorBrush x:Key="Link" Color="#8DBBFF"/>
+  <SolidColorBrush x:Key="LinkHover" Color="#BAD6FF"/>
+  <SolidColorBrush x:Key="Warn" Color="#FF8A80"/>
+  <SolidColorBrush x:Key="Frame" Color="#15161A"/>
+  <SolidColorBrush x:Key="ButtonLine" Color="#0B0C0F"/>
+  <SolidColorBrush x:Key="ToolHover" Color="#41434C"/>
+  <SolidColorBrush x:Key="ToolHoverLine" Color="#62656F"/>
+  <SolidColorBrush x:Key="ToolPressed" Color="#1F2025"/>
+  <SolidColorBrush x:Key="Menu" Color="#26272D"/>
+  <SolidColorBrush x:Key="Field" Color="#1B1C21"/>
+  <SolidColorBrush x:Key="FieldLine" Color="#565A68"/>
+  <SolidColorBrush x:Key="Tip" Color="#2E2F36"/>
+  <SolidColorBrush x:Key="TipText" Color="#F0F0F0"/>
+  <SolidColorBrush x:Key="TipLine" Color="#8A8D99"/>
+  <SolidColorBrush x:Key="ScrollFace" Color="#494C58"/>
+  <SolidColorBrush x:Key="ScrollEdge" Color="#666A78"/>
+  <SolidColorBrush x:Key="ScrollGrip" Color="#8B90A0"/>
+  <SolidColorBrush x:Key="ScrollGlyph" Color="#C9CCD6"/>
+  <SolidColorBrush x:Key="ScrollTrack" Color="#212228"/>
+  <SolidColorBrush x:Key="Divider" Color="#3B3D45"/>
+  <SolidColorBrush x:Key="TaskBody" Color="#E6232630"/>
+  <SolidColorBrush x:Key="TaskEdge" Color="#454A5A"/>
+  <SolidColorBrush x:Key="CardHover" Color="#2A3040"/>
+  <SolidColorBrush x:Key="CardHoverLine" Color="#465373"/>
+  <SolidColorBrush x:Key="CardSel" Color="#2C3A5C"/>
+  <SolidColorBrush x:Key="PicBack" Color="#23242A"/>
+  <SolidColorBrush x:Key="PicLine" Color="#4A4C55"/>
+  <SolidColorBrush x:Key="FolderInner" Color="#4A4129"/>
+  <SolidColorBrush x:Key="Rule" Color="#3A4258"/>
+  <SolidColorBrush x:Key="PlateOn" Color="#D0121318"/>
+  <SolidColorBrush x:Key="LockBg" Color="#1C2233"/>
+  <SolidColorBrush x:Key="LockBand" Color="#0B0D14"/>
+  <LinearGradientBrush x:Key="Face" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#62656F" Offset="0"/>
+    <GradientStop Color="#43454E" Offset="0.5"/>
+    <GradientStop Color="#2B2D34" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="TitleBar" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#3A3C44" Offset="0"/>
+    <GradientStop Color="#787C88" Offset="0.09"/>
+    <GradientStop Color="#33353D" Offset="0.4"/>
+    <GradientStop Color="#17181C" Offset="0.88"/>
+    <GradientStop Color="#050506" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Side" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#2B3550" Offset="0"/>
+    <GradientStop Color="#12141E" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="TaskHead" StartPoint="0,0" EndPoint="1,0">
+    <GradientStop Color="#525768" Offset="0.3"/>
+    <GradientStop Color="#2F3342" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="FolderBack" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#C9AE55" Offset="0"/>
+    <GradientStop Color="#8F7022" Offset="1"/>
+  </LinearGradientBrush>
+</ResourceDictionary>

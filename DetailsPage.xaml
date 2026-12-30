@@ -1,9 +1,9 @@
 <UserControl x:Class="Reel.DetailsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Background="{StaticResource Bg}" Foreground="{StaticResource Text}" TextElement.FontFamily="Tahoma">
+             Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}" TextElement.FontFamily="Tahoma">
   <DockPanel>
-    <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="6,3">
+    <Border DockPanel.Dock="Top" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="6,3">
       <Button Style="{StaticResource Tool}" HorizontalAlignment="Left" ToolTip="Back (Esc)" Click="Back_Click">
         <StackPanel Orientation="Horizontal">
           <Border Width="24" Height="24" CornerRadius="12" Background="{StaticResource Green}">
@@ -16,7 +16,7 @@
     </Border>
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="28,22">
-      <TextBlock x:Name="NameText" FontSize="18" FontWeight="Bold" Foreground="{StaticResource Link}" TextWrapping="Wrap"/>
+      <TextBlock x:Name="NameText" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Link}" TextWrapping="Wrap"/>
 
       <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
         <Button x:Name="FavouriteButton" MinWidth="160" Click="Favourite_Click" ToolTip="L"/>
@@ -33,7 +33,7 @@
           <ColumnDefinition Width="3*"/>
           <ColumnDefinition Width="2*"/>
         </Grid.ColumnDefinitions>
-        <Border BorderBrush="{StaticResource Line}" BorderThickness="1" Background="Black" Height="300">
+        <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" Background="Black" Height="300">
           <Image x:Name="Poster" Stretch="Uniform"/>
         </Border>
         <DockPanel Grid.Column="1" Margin="24,0,0,0">
@@ -53,11 +53,11 @@
       </Grid>
 
       <StackPanel x:Name="BookmarkArea" Visibility="Collapsed">
-        <TextBlock Text="Your bookmarks — click one to play from there" Margin="0,22,0,8" Foreground="{StaticResource Dim}"/>
+        <TextBlock Text="Your bookmarks — click one to play from there" Margin="0,22,0,8" Foreground="{DynamicResource Dim}"/>
         <WrapPanel x:Name="BookmarkList"/>
       </StackPanel>
       <TextBlock x:Name="ScenesTitle" Text="Scenes — click one to play from there" Margin="0,22,0,8"
-                 Foreground="{StaticResource Dim}"/>
+                 Foreground="{DynamicResource Dim}"/>
       <UniformGrid x:Name="Scenes" Columns="5"/>
     </StackPanel>
   </ScrollViewer>

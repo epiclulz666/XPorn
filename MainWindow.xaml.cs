@@ -41,6 +41,7 @@ public partial class MainWindow : Window
     {
         App.XpFrame(this);
         InitializeComponent();
+        ApplyLook();
         _thumbs = new Thumbnailer { Remembered = () => _index.Items };
         _thumbs.BulkRemaining += left => Dispatcher.BeginInvoke(() => ShowProgress(left));
         foreach (var list in new[] { Cards, ContinueList, FolderList, RecentList, FavouriteList }) list.ContextMenu = new ContextMenu();

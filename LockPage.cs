@@ -47,7 +47,7 @@ public sealed class LockPage : UserControl
     public LockPage(Settings settings)
     {
         _settings = settings;
-        Background = new SolidColorBrush(Color.FromRgb(0x5A, 0x7E, 0xDC));
+        SetResourceReference(BackgroundProperty, "LockBg");
         FontFamily = new FontFamily("Tahoma");
 
         _go = new Button { Content = "➜", Width = 34, Height = 28, Padding = new Thickness(0), Margin = new Thickness(8, 0, 0, 0), Foreground = Brushes.White, FontSize = 16 };
@@ -65,11 +65,11 @@ public sealed class LockPage : UserControl
         middle.Children.Add(row);
         middle.Children.Add(_message);
 
-        var dark = new SolidColorBrush(Color.FromRgb(0x00, 0x33, 0x99));
         var layout = new DockPanel();
         foreach (var dock in new[] { Dock.Top, Dock.Bottom })
         {
-            var band = new Border { Height = 70, Background = dark, BorderBrush = new SolidColorBrush(Color.FromRgb(0xF2, 0x9E, 0x3A)), BorderThickness = dock == Dock.Top ? new Thickness(0, 0, 0, 2) : new Thickness(0, 2, 0, 0) };
+            var band = new Border { Height = 70, BorderBrush = new SolidColorBrush(Color.FromRgb(0xF2, 0x9E, 0x3A)), BorderThickness = dock == Dock.Top ? new Thickness(0, 0, 0, 2) : new Thickness(0, 2, 0, 0) };
+            band.SetResourceReference(Border.BackgroundProperty, "LockBand");
             DockPanel.SetDock(band, dock);
             layout.Children.Add(band);
         }

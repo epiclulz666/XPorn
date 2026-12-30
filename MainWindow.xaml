@@ -6,10 +6,6 @@
         Style="{StaticResource XpWindow}" WindowStartupLocation="CenterScreen">
   <Window.Resources>
     <BooleanToVisibilityConverter x:Key="Show"/>
-    <LinearGradientBrush x:Key="FolderBack" StartPoint="0,0" EndPoint="0,1">
-      <GradientStop Color="#F7E08B" Offset="0"/>
-      <GradientStop Color="#E0B643" Offset="1"/>
-    </LinearGradientBrush>
     <!-- One titled box in the blue side pane. -->
     <Style x:Key="TaskBox" TargetType="HeaderedContentControl">
       <Setter Property="Margin" Value="0,0,0,12"/>
@@ -18,16 +14,10 @@
         <Setter.Value>
           <ControlTemplate TargetType="HeaderedContentControl">
             <StackPanel>
-              <Border CornerRadius="5,5,0,0" Padding="10,5">
-                <Border.Background>
-                  <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                    <GradientStop Color="#FFFFFF" Offset="0.3"/>
-                    <GradientStop Color="#C6D3F7" Offset="1"/>
-                  </LinearGradientBrush>
-                </Border.Background>
-                <TextBlock Text="{TemplateBinding Header}" FontWeight="Bold" Foreground="{StaticResource Link}"/>
+              <Border CornerRadius="5,5,0,0" Padding="10,5" Background="{DynamicResource TaskHead}">
+                <TextBlock Text="{TemplateBinding Header}" FontWeight="Bold" Foreground="{DynamicResource Link}"/>
               </Border>
-              <Border Background="#D6DFF7" BorderBrush="White" BorderThickness="1,0,1,1" Padding="11,7">
+              <Border Background="{DynamicResource TaskBody}" BorderBrush="{DynamicResource TaskEdge}" BorderThickness="1,0,1,1" Padding="11,7">
                 <ContentPresenter/>
               </Border>
             </StackPanel>
@@ -53,17 +43,17 @@
               <Setter Property="Template">
                 <Setter.Value>
                   <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="card" Margin="5" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                    <Border x:Name="card" Margin="5" Background="{DynamicResource Plate}" BorderThickness="1" BorderBrush="Transparent">
                       <ContentPresenter/>
                     </Border>
                     <ControlTemplate.Triggers>
                       <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="card" Property="Background" Value="#EEF3FC"/>
-                        <Setter TargetName="card" Property="BorderBrush" Value="#C1D2EE"/>
+                        <Setter TargetName="card" Property="Background" Value="{DynamicResource CardHover}"/>
+                        <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource CardHoverLine}"/>
                       </Trigger>
                       <Trigger Property="IsSelected" Value="True">
-                        <Setter TargetName="card" Property="Background" Value="#E0E9F8"/>
-                        <Setter TargetName="card" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                        <Setter TargetName="card" Property="Background" Value="{DynamicResource CardSel}"/>
+                        <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                       </Trigger>
                     </ControlTemplate.Triggers>
                   </ControlTemplate>
@@ -80,19 +70,19 @@
                 </Grid.RowDefinitions>
                 <Grid Margin="6,6,6,0">
                   <!-- Folders sit inside a yellow folder shape. -->
-                  <Path Stretch="Fill" Fill="{StaticResource FolderBack}" Stroke="#B58F2A"
+                  <Path Stretch="Fill" Fill="{DynamicResource FolderBack}" Stroke="#B58F2A"
                         Data="M0,6 L3,0 L38,0 L45,8 L100,8 L100,100 L0,100 Z"
                         Visibility="{Binding IsFolder, Converter={StaticResource Show}}"/>
                   <Border x:Name="picture" ClipToBounds="True">
                     <Border.Style>
                       <Style TargetType="Border">
-                        <Setter Property="BorderBrush" Value="#ACA899"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource PicLine}"/>
                         <Setter Property="BorderThickness" Value="1"/>
-                        <Setter Property="Background" Value="#F6F5EF"/>
+                        <Setter Property="Background" Value="{DynamicResource PicBack}"/>
                         <Style.Triggers>
                           <DataTrigger Binding="{Binding IsFolder}" Value="True">
                             <Setter Property="Margin" Value="7,16,7,7"/>
-                            <Setter Property="Background" Value="#FFF6CC"/>
+                            <Setter Property="Background" Value="{DynamicResource FolderInner}"/>
                           </DataTrigger>
                         </Style.Triggers>
                       </Style>
@@ -156,7 +146,7 @@
                       <Style TargetType="Border">
                         <Style.Triggers>
                           <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                            <Setter Property="Background" Value="{StaticResource Accent}"/>
+                            <Setter Property="Background" Value="{DynamicResource Accent}"/>
                             <Setter Property="TextElement.Foreground" Value="White"/>
                           </DataTrigger>
                         </Style.Triggers>
@@ -164,7 +154,7 @@
                     </Border.Style>
                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
                   </Border>
-                  <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{StaticResource Dim}" HorizontalAlignment="Center"/>
+                  <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{DynamicResource Dim}" HorizontalAlignment="Center"/>
                 </StackPanel>
               </Grid>
             </DataTemplate>
@@ -177,7 +167,7 @@
     <Style x:Key="HomeList" TargetType="ListBox">
       <Setter Property="ItemTemplate" Value="{StaticResource CardTemplate}"/>
       <Setter Property="ItemContainerStyle" Value="{StaticResource HomeItem}"/>
-      <Setter Property="Foreground" Value="{StaticResource Text}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="ItemsPanel">
         <Setter.Value><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></Setter.Value>
       </Setter>
@@ -188,8 +178,11 @@
     <Style x:Key="Heading" TargetType="TextBlock">
       <Setter Property="FontSize" Value="15"/>
       <Setter Property="FontWeight" Value="Bold"/>
-      <Setter Property="Foreground" Value="{StaticResource Link}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Link}"/>
       <Setter Property="Margin" Value="5,8,0,2"/>
+      <Setter Property="Background" Value="{DynamicResource Plate}"/>
+      <Setter Property="Padding" Value="7,2"/>
+      <Setter Property="HorizontalAlignment" Value="Left"/>
     </Style>
   </Window.Resources>
 
@@ -201,8 +194,8 @@
       <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
 
-    <StackPanel Background="{StaticResource Panel}">
-      <Border BorderBrush="#D8D2BD" BorderThickness="0,0,0,1" Padding="6,3">
+    <StackPanel Background="{DynamicResource Panel}">
+      <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1" Padding="6,3">
         <DockPanel>
           <Button x:Name="BackButton" Style="{StaticResource Tool}" ToolTip="Back (Backspace)" Click="Back_Click">
             <StackPanel Orientation="Horizontal">
@@ -224,26 +217,20 @@
           </Button>
           <Grid DockPanel.Dock="Right" Width="200" VerticalAlignment="Center">
             <TextBox x:Name="SearchBox" TextChanged="Search_Changed"/>
-            <TextBlock x:Name="SearchHint" Text="Search your library" Foreground="{StaticResource Dim}"
+            <TextBlock x:Name="SearchHint" Text="Search your library" Foreground="{DynamicResource Dim}"
                        Margin="7,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
           </Grid>
           <Border/>
         </DockPanel>
       </Border>
       <DockPanel Margin="8,3,6,4">
-        <TextBlock Text="Address" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+        <TextBlock Text="Address" Foreground="{DynamicResource Dim}" VerticalAlignment="Center" Margin="0,0,8,0"/>
         <TextBox x:Name="PathBox" KeyDown="Path_KeyDown" ToolTip="Type a path such as \\NAS\videos and press Enter"/>
       </DockPanel>
     </StackPanel>
 
-    <DockPanel Grid.Row="1" Background="White">
-      <Border DockPanel.Dock="Left" Width="200">
-        <Border.Background>
-          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#7BA2E7" Offset="0"/>
-            <GradientStop Color="#6375D6" Offset="1"/>
-          </LinearGradientBrush>
-        </Border.Background>
+    <DockPanel Grid.Row="1" Background="{DynamicResource Bg}">
+      <Border DockPanel.Dock="Left" Width="200" Background="{DynamicResource Side}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel Margin="11,12">
             <HeaderedContentControl Style="{StaticResource TaskBox}" Header="Places">
@@ -257,7 +244,7 @@
             <HeaderedContentControl Style="{StaticResource TaskBox}" Header="Saved Places">
               <StackPanel>
                 <StackPanel x:Name="SavedList"/>
-                <Border Height="1" Background="White" Margin="0,4"/>
+                <Border Height="1" Background="{DynamicResource TaskEdge}" Margin="0,4"/>
                 <Button Style="{StaticResource TaskLink}" Content="Save this folder" Click="SavePlace_Click"/>
                 <Button Style="{StaticResource TaskLink}" Content="Add FTPS server…" Click="AddServer_Click"/>
               </StackPanel>
@@ -298,6 +285,8 @@
             <HeaderedContentControl Style="{StaticResource TaskBox}" Header="View">
               <StackPanel>
                 <Button x:Name="SortButton" Style="{StaticResource TaskLink}" Click="Sort_Click"/>
+                <Button x:Name="WallpaperButton" Style="{StaticResource TaskLink}" Click="Wallpaper_Click"/>
+                <Button x:Name="DarkButton" Style="{StaticResource TaskLink}" Click="Dark_Click"/>
                 <TextBlock Text="Thumbnail size" Margin="0,8,0,2"/>
                 <Slider x:Name="SizeSlider" Minimum="180" Maximum="420" ValueChanged="Size_Changed"/>
               </StackPanel>
@@ -307,8 +296,10 @@
       </Border>
 
       <Grid>
-        <ListBox x:Name="Cards" Background="White" BorderThickness="0" Padding="8,6"
-                 Foreground="{StaticResource Text}"
+        <Image x:Name="Wallpaper" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+               IsHitTestVisible="False"/>
+        <ListBox x:Name="Cards" Background="Transparent" BorderThickness="0" Padding="8,6"
+                 Foreground="{DynamicResource Text}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  VirtualizingPanel.IsVirtualizing="True"
                  VirtualizingPanel.VirtualizationMode="Recycling"
@@ -331,25 +322,25 @@
           <StackPanel Margin="8,4">
             <StackPanel x:Name="ContinueRow">
               <TextBlock Style="{StaticResource Heading}" Text="Keep watching"/>
-              <Border Height="1" Margin="5,0,5,2" Background="#C6D3F7"/>
+              <Border Height="1" Margin="5,0,5,2" Background="{DynamicResource Rule}"/>
               <ListBox x:Name="ContinueList" Style="{StaticResource HomeList}" MouseDoubleClick="CardsDoubleClick"
                        KeyDown="CardsKeyDown" ContextMenuOpening="Menu_Opening"/>
             </StackPanel>
             <StackPanel x:Name="FolderRow">
               <TextBlock Style="{StaticResource Heading}" Text="All folders"/>
-              <Border Height="1" Margin="5,0,5,2" Background="#C6D3F7"/>
+              <Border Height="1" Margin="5,0,5,2" Background="{DynamicResource Rule}"/>
               <ListBox x:Name="FolderList" Style="{StaticResource HomeList}" MouseDoubleClick="CardsDoubleClick"
                        KeyDown="CardsKeyDown" ContextMenuOpening="Menu_Opening"/>
             </StackPanel>
             <StackPanel x:Name="RecentRow">
               <TextBlock Style="{StaticResource Heading}" Text="Recently added"/>
-              <Border Height="1" Margin="5,0,5,2" Background="#C6D3F7"/>
+              <Border Height="1" Margin="5,0,5,2" Background="{DynamicResource Rule}"/>
               <ListBox x:Name="RecentList" Style="{StaticResource HomeList}" MouseDoubleClick="CardsDoubleClick"
                        KeyDown="CardsKeyDown" ContextMenuOpening="Menu_Opening"/>
             </StackPanel>
             <StackPanel x:Name="FavouriteRow">
               <TextBlock Style="{StaticResource Heading}" Text="Favourites"/>
-              <Border Height="1" Margin="5,0,5,2" Background="#C6D3F7"/>
+              <Border Height="1" Margin="5,0,5,2" Background="{DynamicResource Rule}"/>
               <ListBox x:Name="FavouriteList" Style="{StaticResource HomeList}" MouseDoubleClick="CardsDoubleClick"
                        KeyDown="CardsKeyDown" ContextMenuOpening="Menu_Opening"/>
             </StackPanel>
@@ -357,7 +348,7 @@
         </ScrollViewer>
 
         <StackPanel x:Name="Message" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40">
-          <TextBlock x:Name="MessageText" FontSize="13" Foreground="{StaticResource Dim}" TextWrapping="Wrap"
+          <TextBlock x:Name="MessageText" FontSize="13" Padding="14,8" Background="{DynamicResource Plate}" Foreground="{DynamicResource Dim}" TextWrapping="Wrap"
                      TextAlignment="Center" MaxWidth="520"/>
           <Button x:Name="ChooseButton" Content="Choose a folder…" HorizontalAlignment="Center" Margin="0,14,0,0"
                   Click="Choose_Click"/>
@@ -365,11 +356,11 @@
       </Grid>
     </DockPanel>
 
-    <Border Grid.Row="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}"
+    <Border Grid.Row="2" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}"
             BorderThickness="0,1,0,0" Padding="8,3">
       <DockPanel>
-        <TextBlock x:Name="Progress" DockPanel.Dock="Right" Margin="0,0,8,0" Foreground="{StaticResource Link}"/>
-        <TextBlock x:Name="ScanText" DockPanel.Dock="Right" Margin="0,0,16,0" Foreground="{StaticResource Link}"/>
+        <TextBlock x:Name="Progress" DockPanel.Dock="Right" Margin="0,0,8,0" Foreground="{DynamicResource Link}"/>
+        <TextBlock x:Name="ScanText" DockPanel.Dock="Right" Margin="0,0,16,0" Foreground="{DynamicResource Link}"/>
         <TextBlock x:Name="Status"/>
       </DockPanel>
     </Border>

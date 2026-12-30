@@ -172,7 +172,7 @@ sealed class ServerForm
     {
         var body = new StackPanel { Margin = new Thickness(18, 14, 18, 14) };
         if (problem.Length > 0)
-            body.Children.Add(new TextBlock { Text = problem, TextWrapping = TextWrapping.Wrap, Foreground = System.Windows.Media.Brushes.DarkRed, Margin = new Thickness(0, 0, 0, 8) });
+            body.Children.Add(new TextBlock { Text = problem, TextWrapping = TextWrapping.Wrap, Foreground = (System.Windows.Media.Brush)Application.Current.FindResource("Warn"), Margin = new Thickness(0, 0, 0, 8) });
 
         var name = Field("Name (shown in the side pane)", new TextBox { Text = Name });
         var host = Field("Server address", new TextBox { Text = Host, IsReadOnly = Editing });

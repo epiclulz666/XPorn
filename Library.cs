@@ -213,6 +213,8 @@ public sealed class Settings
     public double CardWidth { get; set; } = 260;
     public int Sort { get; set; }
     public int Volume { get; set; } = 80;
+    public bool Wallpaper { get; set; } = true;
+    public bool Dark { get; set; }
     /// <summary>The folder that search, the home screen and shuffle cover.</summary>
     public string Library { get; set; } = "";
 

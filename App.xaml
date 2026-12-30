@@ -4,28 +4,14 @@
              StartupUri="MainWindow.xaml">
   <!-- A Windows XP look, drawn entirely with shapes and gradients. -->
   <Application.Resources>
-    <SolidColorBrush x:Key="Bg" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="Panel" Color="#ECE9D8"/>
-    <SolidColorBrush x:Key="Line" Color="#ACA899"/>
-    <SolidColorBrush x:Key="Accent" Color="#316AC5"/>
-    <SolidColorBrush x:Key="Text" Color="#000000"/>
-    <SolidColorBrush x:Key="Dim" Color="#5F5E58"/>
-    <SolidColorBrush x:Key="Link" Color="#215DC6"/>
+    <ResourceDictionary>
+    <ResourceDictionary.MergedDictionaries>
+      <ResourceDictionary Source="Themes/Light.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+    <SolidColorBrush x:Key="Plate" Color="Transparent"/>
     <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
     <FontFamily x:Key="Ui">Tahoma, Segoe UI</FontFamily>
 
-    <LinearGradientBrush x:Key="Face" StartPoint="0,0" EndPoint="0,1">
-      <GradientStop Color="#FFFFFF" Offset="0"/>
-      <GradientStop Color="#F0F0EA" Offset="0.85"/>
-      <GradientStop Color="#D6D0C5" Offset="1"/>
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="TitleBar" StartPoint="0,0" EndPoint="0,1">
-      <GradientStop Color="#0058E6" Offset="0"/>
-      <GradientStop Color="#3A93FF" Offset="0.09"/>
-      <GradientStop Color="#0054E3" Offset="0.35"/>
-      <GradientStop Color="#0066FF" Offset="0.88"/>
-      <GradientStop Color="#003DB8" Offset="1"/>
-    </LinearGradientBrush>
     <LinearGradientBrush x:Key="Green" StartPoint="0,0" EndPoint="0,1">
       <GradientStop Color="#8AD26A" Offset="0"/>
       <GradientStop Color="#3C9B2E" Offset="0.45"/>
@@ -39,9 +25,9 @@
 
     <!-- Buttons -->
     <Style TargetType="Button">
-      <Setter Property="Foreground" Value="{StaticResource Text}"/>
-      <Setter Property="Background" Value="{StaticResource Face}"/>
-      <Setter Property="BorderBrush" Value="#003C74"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="Background" Value="{DynamicResource Face}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ButtonLine}"/>
       <Setter Property="Padding" Value="12,5"/>
       <Setter Property="FontFamily" Value="{StaticResource Ui}"/>
       <Setter Property="FontSize" Value="12"/>
@@ -78,10 +64,10 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="b" Property="Background" Value="#FBFBF8"/>
-                <Setter TargetName="b" Property="BorderBrush" Value="#C3BFAB"/>
+                <Setter TargetName="b" Property="Background" Value="{DynamicResource ToolHover}"/>
+                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource ToolHoverLine}"/>
               </Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#DEDBCB"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource ToolPressed}"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -91,7 +77,7 @@
 
     <!-- Blue text link in the side pane. -->
     <Style x:Key="TaskLink" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-      <Setter Property="Foreground" Value="{StaticResource Link}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Link}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="HorizontalContentAlignment" Value="Left"/>
       <Setter Property="Template">
@@ -103,7 +89,7 @@
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="t" Property="TextDecorations" Value="Underline"/>
-                <Setter Property="Foreground" Value="#428EFF"/>
+                <Setter Property="Foreground" Value="{DynamicResource LinkHover}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -159,16 +145,16 @@
     </Style>
 
     <Style x:Key="XpWindow" TargetType="Window">
-      <Setter Property="Background" Value="{StaticResource Panel}"/>
-      <Setter Property="Foreground" Value="{StaticResource Text}"/>
+      <Setter Property="Background" Value="{DynamicResource Panel}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="FontFamily" Value="{StaticResource Ui}"/>
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Window">
-            <Border x:Name="frame" Background="#0855DD" Padding="{TemplateBinding Padding}">
+            <Border x:Name="frame" Background="{DynamicResource Frame}" Padding="{TemplateBinding Padding}">
               <DockPanel>
-                <Border x:Name="title" DockPanel.Dock="Top" Height="30" Background="{StaticResource TitleBar}">
+                <Border x:Name="title" DockPanel.Dock="Top" Height="30" Background="{DynamicResource TitleBar}">
                   <DockPanel Margin="4,0,3,0">
                     <Button DockPanel.Dock="Right" Style="{StaticResource Caption}" ToolTip="Close"
                             Command="{x:Static SystemCommands.CloseWindowCommand}">
@@ -233,9 +219,9 @@
     </Style>
 
     <Style TargetType="ToolTip">
-      <Setter Property="Background" Value="#FFFFE1"/>
-      <Setter Property="Foreground" Value="Black"/>
-      <Setter Property="BorderBrush" Value="Black"/>
+      <Setter Property="Background" Value="{DynamicResource Tip}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TipText}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource TipLine}"/>
       <Setter Property="FontFamily" Value="{StaticResource Ui}"/>
       <Setter Property="Padding" Value="4,2"/>
     </Style>
@@ -245,7 +231,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ContextMenu">
-            <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="2">
+            <Border Background="{DynamicResource Menu}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="2">
               <StackPanel IsItemsHost="True"/>
             </Border>
           </ControlTemplate>
@@ -254,7 +240,7 @@
     </Style>
 
     <Style TargetType="MenuItem">
-      <Setter Property="Foreground" Value="{StaticResource Text}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="Template">
         <Setter.Value>
@@ -264,7 +250,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsHighlighted" Value="True">
-                <Setter TargetName="b" Property="Background" Value="{StaticResource Accent}"/>
+                <Setter TargetName="b" Property="Background" Value="{DynamicResource Accent}"/>
                 <Setter Property="Foreground" Value="White"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -274,15 +260,16 @@
     </Style>
 
     <Style TargetType="TextBox">
-      <Setter Property="Foreground" Value="{StaticResource Text}"/>
-      <Setter Property="Background" Value="White"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="Background" Value="{DynamicResource Field}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource Text}"/>
       <Setter Property="Padding" Value="3,3"/>
       <Setter Property="FontFamily" Value="{StaticResource Ui}"/>
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
-            <Border Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="#7F9DB9">
+            <Border Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="{DynamicResource FieldLine}">
               <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
             </Border>
           </ControlTemplate>
@@ -290,13 +277,33 @@
       </Setter>
     </Style>
 
+    <!-- The other fields a dialog can hold, so they stay readable in dark mode. -->
+    <Style TargetType="PasswordBox">
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="Background" Value="{DynamicResource Field}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource Text}"/>
+      <Setter Property="Padding" Value="3,3"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="PasswordBox">
+            <Border Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="{DynamicResource FieldLine}">
+              <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+    </Style>
+
     <!-- Scroll bar: pale blue buttons and thumb. -->
     <Style x:Key="ScrollThumb" TargetType="Thumb">
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Thumb">
-            <Border Background="#C6D5FD" BorderBrush="#98B0E6" BorderThickness="1" CornerRadius="2" Margin="1,0">
-              <Path Data="M0,0 H7 M0,3 H7 M0,6 H7" Stroke="#8CA6E0" StrokeThickness="1"
+            <Border Background="{DynamicResource ScrollFace}" BorderBrush="{DynamicResource ScrollEdge}" BorderThickness="1" CornerRadius="2" Margin="1,0">
+              <Path Data="M0,0 H7 M0,3 H7 M0,6 H7" Stroke="{DynamicResource ScrollGrip}" StrokeThickness="1"
                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
           </ControlTemplate>
@@ -309,8 +316,8 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RepeatButton">
-            <Border Background="#C6D5FD" BorderBrush="#98B0E6" BorderThickness="1" CornerRadius="2" Margin="1,0">
-              <Path Data="{TemplateBinding Tag}" Stroke="#4D6185" StrokeThickness="2"
+            <Border Background="{DynamicResource ScrollFace}" BorderBrush="{DynamicResource ScrollEdge}" BorderThickness="1" CornerRadius="2" Margin="1,0">
+              <Path Data="{TemplateBinding Tag}" Stroke="{DynamicResource ScrollGlyph}" StrokeThickness="2"
                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
           </ControlTemplate>
@@ -325,7 +332,7 @@
           <Setter Property="Template">
             <Setter.Value>
               <ControlTemplate TargetType="ScrollBar">
-                <DockPanel Background="#F3F1EC">
+                <DockPanel Background="{DynamicResource ScrollTrack}">
                   <RepeatButton DockPanel.Dock="Top" Style="{StaticResource ScrollButton}" Tag="M0,4 L4,0 L8,4"
                                 Command="ScrollBar.LineUpCommand"/>
                   <RepeatButton DockPanel.Dock="Bottom" Style="{StaticResource ScrollButton}" Tag="M0,0 L4,4 L8,0"
@@ -351,7 +358,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="Slider">
             <Grid Background="Transparent" Height="22">
-              <Border Height="4" Background="White" BorderBrush="#9D9C99" BorderThickness="1" VerticalAlignment="Center"/>
+              <Border Height="4" Background="{DynamicResource Field}" BorderBrush="#9D9C99" BorderThickness="1" VerticalAlignment="Center"/>
               <Track x:Name="PART_Track">
                 <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Opacity="0"/></Track.DecreaseRepeatButton>
                 <Track.Thumb>
@@ -359,7 +366,7 @@
                     <Thumb.Template>
                       <ControlTemplate TargetType="Thumb">
                         <Grid Width="11" Height="20" Background="Transparent">
-                          <Path Data="M0.5,0.5 H10.5 V14 L5.5,19 L0.5,14 Z" Fill="{StaticResource Face}" Stroke="#607B8C"/>
+                          <Path Data="M0.5,0.5 H10.5 V14 L5.5,19 L0.5,14 Z" Fill="{DynamicResource Face}" Stroke="#607B8C"/>
                           <Rectangle Height="3" Margin="1,1,1,0" VerticalAlignment="Top" Fill="#3CC43C"/>
                         </Grid>
                       </ControlTemplate>
@@ -373,5 +380,6 @@
         </Setter.Value>
       </Setter>
     </Style>
+    </ResourceDictionary>
   </Application.Resources>
 </Application>
