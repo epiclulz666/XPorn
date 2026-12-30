@@ -215,6 +215,8 @@ public sealed class Settings
     public int Volume { get; set; } = 80;
     public bool Wallpaper { get; set; } = true;
     public bool Dark { get; set; }
+    /// <summary>"Blue", "Dark" or "Classic"; empty in settings saved before there were three.</summary>
+    public string Theme { get; set; } = "";
     /// <summary>The folder that search, the home screen and shuffle cover.</summary>
     public string Library { get; set; } = "";
 

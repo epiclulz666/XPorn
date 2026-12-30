@@ -4,26 +4,33 @@ using System.Windows.Media.Imaging;
 
 namespace Reel;
 
-/// <summary>Swaps the colours between everyday XP and dark, and supplies the wallpaper for each.</summary>
+/// <summary>Swaps between XP blue, XP dark and Windows 2000, and supplies the wallpaper for each.</summary>
 public static class Theme
 {
-    static BitmapSource? _day, _night;
+    public static readonly string[] Names = ["Blue", "Dark", "Classic"];
+    static BitmapSource? _day, _night, _desktop;
 
-    public static void Apply(bool dark, bool wallpaper)
+    public static bool Classic { get; private set; }
+
+    public static void Apply(string name, bool wallpaper)
     {
+        Classic = name == "Classic";
         var resources = Application.Current.Resources;
         resources.MergedDictionaries[0] = new ResourceDictionary
         {
-            Source = new Uri($"pack://application:,,,/Themes/{(dark ? "Dark" : "Light")}.xaml")
+            Source = new Uri($"pack://application:,,,/Themes/{(name == "Blue" ? "Light" : name)}.xaml")
         };
         // Names and headings get a backing only when there is a picture behind them.
         resources["Plate"] = wallpaper ? resources["PlateOn"] : Brushes.Transparent;
     }
 
-    public static BitmapSource Wallpaper(bool dark)
+    public static BitmapSource Wallpaper(string name)
     {
+        // Windows 2000 had a plain blue desktop.
+        if (name == "Classic")
+            return _desktop ??= Freeze(BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgr32, null, new byte[] { 0xA5, 0x6E, 0x3A, 0 }, 4));
         _day ??= Freeze(new BitmapImage(new Uri("pack://application:,,,/wallpaper.jpg")));
-        return dark ? _night ??= Night(_day) : _day;
+        return name == "Dark" ? _night ??= Night(_day) : _day;
     }
 
     static BitmapSource Freeze(BitmapSource image)

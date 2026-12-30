@@ -16,7 +16,7 @@ Point it at a folder on your NAS and you get thumbnails, previews, resume and fa
 - Works with **SMB shares** and **FTP over TLS (FTPS)** servers
 - XP-style folders, each with a cover picked from inside it
 - A rolling green hill wallpaper behind your videos, which you can switch off
-- Dark mode after XP's own black style, where the wallpaper turns to night with a moon and stars
+- Three themes: XP blue, XP dark (where the wallpaper turns to night with a moon and stars) and a grey Windows 2000 look
 - Home screen with Keep watching, All folders, Recently added and Favourites
 - Search across the whole library by file or folder name
 - Sort by name, newest, largest or rating, and resize thumbnails with a slider

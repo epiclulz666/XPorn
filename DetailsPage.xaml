@@ -6,8 +6,8 @@
     <Border DockPanel.Dock="Top" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="6,3">
       <Button Style="{StaticResource Tool}" HorizontalAlignment="Left" ToolTip="Back (Esc)" Click="Back_Click">
         <StackPanel Orientation="Horizontal">
-          <Border Width="24" Height="24" CornerRadius="12" Background="{StaticResource Green}">
-            <TextBlock Text="&#xE72B;" FontFamily="{StaticResource Icons}" Foreground="White"
+          <Border Width="24" Height="24" CornerRadius="{DynamicResource DotRadius}" Background="{DynamicResource Green}">
+            <TextBlock Text="&#xE72B;" FontFamily="{StaticResource Icons}" Foreground="{DynamicResource DotGlyph}"
                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <TextBlock Text="Back" VerticalAlignment="Center" Margin="6,0,2,0"/>
@@ -38,7 +38,7 @@
         </Border>
         <DockPanel Grid.Column="1" Margin="24,0,0,0">
           <StackPanel DockPanel.Dock="Bottom">
-            <Button x:Name="PlayButton" Background="{StaticResource Green}" Foreground="White" FontWeight="Bold" FontSize="16" Padding="12,12"
+            <Button x:Name="PlayButton" Background="{DynamicResource Green}" Foreground="{DynamicResource OnGreen}" FontWeight="Bold" FontSize="16" Padding="12,12"
                     IsDefault="True" Click="Play_Click"/>
             <Button x:Name="RestartButton" Content="Play from the start" Margin="0,8,0,0"
                     Visibility="Collapsed" Click="Restart_Click"/>

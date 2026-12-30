@@ -10,12 +10,12 @@
           PreviewKeyDown="Keys_Down" PreviewMouseDown="Overlay_SideButton">
       <Button x:Name="TopBar" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="16" Padding="14,8"
               Focusable="False" Content="&#x2190;  Back" ToolTip="Back (Esc)" Click="Back_Click"/>
-      <Border x:Name="Controls" VerticalAlignment="Bottom" Background="#E61E47A8" BorderBrush="#8FB8F8" BorderThickness="1" CornerRadius="8" TextElement.FontFamily="Tahoma" TextElement.Foreground="White"
+      <Border x:Name="Controls" VerticalAlignment="Bottom" Background="{DynamicResource PlayerBar}" BorderBrush="{DynamicResource PlayerBarEdge}" BorderThickness="1" CornerRadius="{DynamicResource BarRadius}" TextElement.FontFamily="Tahoma" TextElement.Foreground="{DynamicResource PlayerText}"
               Margin="16" Padding="14,8" MouseLeftButtonDown="Controls_MouseDown">
         <StackPanel>
           <DockPanel>
-            <TextBlock x:Name="TimeText" Foreground="White" Width="62" VerticalAlignment="Center" FontSize="12"/>
-            <TextBlock x:Name="LengthText" Foreground="White" DockPanel.Dock="Right" Width="62" TextAlignment="Right"
+            <TextBlock x:Name="TimeText" Foreground="{DynamicResource PlayerText}" Width="62" VerticalAlignment="Center" FontSize="12"/>
+            <TextBlock x:Name="LengthText" Foreground="{DynamicResource PlayerText}" DockPanel.Dock="Right" Width="62" TextAlignment="Right"
                        VerticalAlignment="Center" FontSize="12"/>
             <Grid>
               <Slider x:Name="Seek" Maximum="1" LargeChange="0.05" ValueChanged="Seek_Changed"
@@ -36,7 +36,7 @@
             <Button x:Name="SpeedButton" DockPanel.Dock="Right" Focusable="False" Content="1×" MinWidth="54" ToolTip="Speed ([ and ])" Click="Speed_Click"/>
             <Button DockPanel.Dock="Right" Focusable="False" Content="Use frame as thumbnail" ToolTip="T" Click="Snapshot_Click"/>
 
-            <TextBlock x:Name="TitleText" Foreground="White" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="TitleText" Foreground="{DynamicResource PlayerText}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis"/>
           </DockPanel>
         </StackPanel>
       </Border>

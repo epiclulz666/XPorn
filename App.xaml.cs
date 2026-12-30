@@ -34,9 +34,16 @@ public partial class App : Application
 
     static WindowChrome Chrome() => new()
     {
-        CaptionHeight = 30, ResizeBorderThickness = new Thickness(5), GlassFrameThickness = new Thickness(0),
-        CornerRadius = new CornerRadius(8, 8, 0, 0), UseAeroCaptionButtons = false
+        CaptionHeight = (double)Current.FindResource("TitleHeight"), ResizeBorderThickness = new Thickness(5),
+        GlassFrameThickness = new Thickness(0), UseAeroCaptionButtons = false,
+        CornerRadius = Reel.Theme.Classic ? new CornerRadius(0) : new CornerRadius(8, 8, 0, 0)
     };
+
+    /// <summary>The title bar changes height and shape with the theme.</summary>
+    public static void RefreshFrame(Window window)
+    {
+        if (window.Tag is not "full") WindowChrome.SetWindowChrome(window, Chrome());
+    }
 
     /// <summary>Gives a window the XP title bar and its three buttons.</summary>
     public static void XpFrame(Window window)

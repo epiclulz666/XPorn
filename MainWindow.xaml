@@ -1,6 +1,7 @@
 <Window x:Class="Reel.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:r="clr-namespace:Reel"
         xmlns:v="clr-namespace:WpfToolkit.Controls;assembly=VirtualizingWrapPanel"
         Title="XPorn" Icon="app.ico" Width="1280" Height="820" MinWidth="820" MinHeight="500"
         Style="{StaticResource XpWindow}" WindowStartupLocation="CenterScreen">
@@ -14,8 +15,8 @@
         <Setter.Value>
           <ControlTemplate TargetType="HeaderedContentControl">
             <StackPanel>
-              <Border CornerRadius="5,5,0,0" Padding="10,5" Background="{DynamicResource TaskHead}">
-                <TextBlock Text="{TemplateBinding Header}" FontWeight="Bold" Foreground="{DynamicResource Link}"/>
+              <Border CornerRadius="{DynamicResource HeadRadius}" Padding="10,5" Background="{DynamicResource TaskHead}">
+                <TextBlock Text="{TemplateBinding Header}" FontWeight="Bold" Foreground="{DynamicResource HeadText}"/>
               </Border>
               <Border Background="{DynamicResource TaskBody}" BorderBrush="{DynamicResource TaskEdge}" BorderThickness="1,0,1,1" Padding="11,7">
                 <ContentPresenter/>
@@ -28,12 +29,12 @@
     <Style x:Key="GreenDot" TargetType="Border">
       <Setter Property="Width" Value="24"/>
       <Setter Property="Height" Value="24"/>
-      <Setter Property="CornerRadius" Value="12"/>
-      <Setter Property="Background" Value="{StaticResource Green}"/>
+      <Setter Property="CornerRadius" Value="{DynamicResource DotRadius}"/>
+      <Setter Property="Background" Value="{DynamicResource Green}"/>
     </Style>
     <Style x:Key="Glyph" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
-      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Foreground" Value="{DynamicResource DotGlyph}"/>
       <Setter Property="HorizontalAlignment" Value="Center"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
@@ -286,7 +287,7 @@
               <StackPanel>
                 <Button x:Name="SortButton" Style="{StaticResource TaskLink}" Click="Sort_Click"/>
                 <Button x:Name="WallpaperButton" Style="{StaticResource TaskLink}" Click="Wallpaper_Click"/>
-                <Button x:Name="DarkButton" Style="{StaticResource TaskLink}" Click="Dark_Click"/>
+                <Button x:Name="ThemeButton" Style="{StaticResource TaskLink}" ToolTip="XP blue, XP dark or Windows 2000" Click="Theme_Click"/>
                 <TextBlock Text="Thumbnail size" Margin="0,8,0,2"/>
                 <Slider x:Name="SizeSlider" Minimum="180" Maximum="420" ValueChanged="Size_Changed"/>
               </StackPanel>

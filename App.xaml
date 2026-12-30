@@ -1,6 +1,7 @@
 <Application x:Class="Reel.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:r="clr-namespace:Reel"
              StartupUri="MainWindow.xaml">
   <!-- A Windows XP look, drawn entirely with shapes and gradients. -->
   <Application.Resources>
@@ -11,17 +12,6 @@
     <SolidColorBrush x:Key="Plate" Color="Transparent"/>
     <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
     <FontFamily x:Key="Ui">Tahoma, Segoe UI</FontFamily>
-
-    <LinearGradientBrush x:Key="Green" StartPoint="0,0" EndPoint="0,1">
-      <GradientStop Color="#8AD26A" Offset="0"/>
-      <GradientStop Color="#3C9B2E" Offset="0.45"/>
-      <GradientStop Color="#2F7D22" Offset="1"/>
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="Media" StartPoint="0,0" EndPoint="0,1">
-      <GradientStop Color="#8FB8F8" Offset="0"/>
-      <GradientStop Color="#3569D0" Offset="0.5"/>
-      <GradientStop Color="#1C3F94" Offset="1"/>
-    </LinearGradientBrush>
 
     <!-- Buttons -->
     <Style TargetType="Button">
@@ -35,15 +25,18 @@
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="1" CornerRadius="3">
-              <Border x:Name="glow" BorderThickness="2" BorderBrush="Transparent" CornerRadius="2" Padding="{TemplateBinding Padding}">
-                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              </Border>
+                    BorderThickness="1" CornerRadius="{DynamicResource Radius}">
+              <Grid>
+                <Border x:Name="glow" BorderThickness="2" BorderBrush="Transparent" CornerRadius="{DynamicResource Radius}" Padding="{TemplateBinding Padding}">
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <r:Edge x:Name="edge" Visibility="{DynamicResource ClassicOnly}"/>
+              </Grid>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsDefaulted" Value="True"><Setter TargetName="glow" Property="BorderBrush" Value="#98B5EC"/></Trigger>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="glow" Property="BorderBrush" Value="#F8B330"/></Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.8"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.8"/><Setter TargetName="edge" Property="Sunken" Value="True"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -59,7 +52,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1"
-                    CornerRadius="3" Padding="{TemplateBinding Padding}">
+                    CornerRadius="{DynamicResource Radius}" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -99,7 +92,7 @@
 
     <!-- Round player buttons. -->
     <Style x:Key="MediaButton" TargetType="Button">
-      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Foreground" Value="{DynamicResource MediaGlyph}"/>
       <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
       <Setter Property="FontSize" Value="14"/>
       <Setter Property="Width" Value="34"/>
@@ -109,11 +102,12 @@
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Grid>
-              <Ellipse x:Name="e" Fill="{StaticResource Media}" Stroke="#DCE8FF" StrokeThickness="1.5"/>
+              <Border x:Name="e" Background="{DynamicResource Media}" BorderBrush="{DynamicResource MediaRim}" BorderThickness="1.5" CornerRadius="{DynamicResource MediaRadius}"/>
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <r:Edge Visibility="{DynamicResource ClassicOnly}"/>
             </Grid>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="e" Property="Stroke" Value="#F8B330"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="e" Property="BorderBrush" Value="#F8B330"/></Trigger>
               <Trigger Property="IsPressed" Value="True"><Setter TargetName="e" Property="Opacity" Value="0.75"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -123,18 +117,20 @@
 
     <!-- Title bar buttons -->
     <Style x:Key="Caption" TargetType="Button">
-      <Setter Property="Width" Value="21"/>
-      <Setter Property="Height" Value="21"/>
+      <Setter Property="Width" Value="{DynamicResource CaptionWidth}"/>
+      <Setter Property="Height" Value="{DynamicResource CaptionHeight}"/>
       <Setter Property="Margin" Value="1,0"/>
-      <Setter Property="Foreground" Value="White"/>
-      <Setter Property="Background" Value="{StaticResource Media}"/>
+      <Setter Property="Background" Value="{DynamicResource CaptionBack}"/>
       <Setter Property="Focusable" Value="False"/>
       <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="White" BorderThickness="1" CornerRadius="3">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource CaptionEdge}" BorderThickness="1" CornerRadius="{DynamicResource Radius}">
+              <Grid>
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <r:Edge Visibility="{DynamicResource ClassicOnly}"/>
+              </Grid>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.85"/></Trigger>
@@ -153,31 +149,25 @@
         <Setter.Value>
           <ControlTemplate TargetType="Window">
             <Border x:Name="frame" Background="{DynamicResource Frame}" Padding="{TemplateBinding Padding}">
+              <Grid>
               <DockPanel>
-                <Border x:Name="title" DockPanel.Dock="Top" Height="30" Background="{DynamicResource TitleBar}">
+                <Border x:Name="title" DockPanel.Dock="Top" Margin="{DynamicResource TitleMargin}" Height="{DynamicResource TitleHeight}" Background="{DynamicResource TitleBar}">
                   <DockPanel Margin="4,0,3,0">
-                    <Button DockPanel.Dock="Right" Style="{StaticResource Caption}" ToolTip="Close"
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Caption}" ToolTip="Close" Background="{DynamicResource CloseBack}"
                             Command="{x:Static SystemCommands.CloseWindowCommand}">
-                      <Button.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                          <GradientStop Color="#F0957A" Offset="0"/>
-                          <GradientStop Color="#E0492A" Offset="0.5"/>
-                          <GradientStop Color="#A92B10" Offset="1"/>
-                        </LinearGradientBrush>
-                      </Button.Background>
-                      <Path Data="M0,0 L8,8 M8,0 L0,8" Stroke="White" StrokeThickness="2"/>
+                      <Path Data="M0,0 L8,8 M8,0 L0,8" Stroke="{DynamicResource CaptionGlyph}" StrokeThickness="2"/>
                     </Button>
                     <Button x:Name="max" DockPanel.Dock="Right" Style="{StaticResource Caption}" ToolTip="Maximize"
                             Command="{x:Static SystemCommands.MaximizeWindowCommand}">
-                      <Path Data="M0,0 H9 V9 H0 Z M0,1.5 H9" Stroke="White" StrokeThickness="1.5"/>
+                      <Path Data="M0,0 H9 V9 H0 Z M0,1.5 H9" Stroke="{DynamicResource CaptionGlyph}" StrokeThickness="1.5"/>
                     </Button>
                     <Button x:Name="restore" DockPanel.Dock="Right" Style="{StaticResource Caption}" ToolTip="Restore"
                             Command="{x:Static SystemCommands.RestoreWindowCommand}" Visibility="Collapsed">
-                      <Path Data="M3,0 H10 V6 H8 M0,3 H7 V10 H0 Z" Stroke="White" StrokeThickness="1.4"/>
+                      <Path Data="M3,0 H10 V6 H8 M0,3 H7 V10 H0 Z" Stroke="{DynamicResource CaptionGlyph}" StrokeThickness="1.4"/>
                     </Button>
                     <Button x:Name="min" DockPanel.Dock="Right" Style="{StaticResource Caption}" ToolTip="Minimize"
                             Command="{x:Static SystemCommands.MinimizeWindowCommand}">
-                      <Rectangle Width="7" Height="3" Fill="White" Margin="0,8,4,0"/>
+                      <Rectangle Width="7" Height="2" Fill="{DynamicResource CaptionGlyph}" Margin="0,7,3,0"/>
                     </Button>
                     <Image x:Name="icon" Source="{TemplateBinding Icon}" Width="16" Height="16" Margin="2,0,0,0"/>
                     <TextBlock Text="{TemplateBinding Title}" Foreground="White" FontWeight="Bold" FontSize="13"
@@ -190,10 +180,13 @@
                   <AdornerDecorator><ContentPresenter/></AdornerDecorator>
                 </Border>
               </DockPanel>
+              <r:Edge x:Name="outer" Visibility="{DynamicResource ClassicOnly}"/>
+              </Grid>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="Tag" Value="boot">
                 <Setter TargetName="title" Property="Visibility" Value="Collapsed"/>
+                <Setter TargetName="outer" Property="Visibility" Value="Collapsed"/>
                 <Setter TargetName="body" Property="Margin" Value="0"/>
                 <Setter TargetName="body" Property="Background" Value="Black"/>
                 <Setter TargetName="frame" Property="Background" Value="Black"/>
@@ -210,6 +203,7 @@
               <!-- Full screen: no frame at all. -->
               <Trigger Property="Tag" Value="full">
                 <Setter TargetName="title" Property="Visibility" Value="Collapsed"/>
+                <Setter TargetName="outer" Property="Visibility" Value="Collapsed"/>
                 <Setter TargetName="body" Property="Margin" Value="0"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -232,7 +226,10 @@
         <Setter.Value>
           <ControlTemplate TargetType="ContextMenu">
             <Border Background="{DynamicResource Menu}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="2">
-              <StackPanel IsItemsHost="True"/>
+              <Grid>
+                <StackPanel IsItemsHost="True" Margin="1"/>
+                <r:Edge Visibility="{DynamicResource ClassicOnly}" Margin="-2"/>
+              </Grid>
             </Border>
           </ControlTemplate>
         </Setter.Value>
@@ -270,7 +267,10 @@
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
             <Border Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="{DynamicResource FieldLine}">
-              <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+              <Grid>
+                <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                <r:Edge Visibility="{DynamicResource ClassicOnly}" Sunken="True"/>
+              </Grid>
             </Border>
           </ControlTemplate>
         </Setter.Value>
@@ -287,7 +287,10 @@
         <Setter.Value>
           <ControlTemplate TargetType="PasswordBox">
             <Border Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="{DynamicResource FieldLine}">
-              <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+              <Grid>
+                <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                <r:Edge Visibility="{DynamicResource ClassicOnly}" Sunken="True"/>
+              </Grid>
             </Border>
           </ControlTemplate>
         </Setter.Value>
@@ -302,9 +305,12 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Thumb">
-            <Border Background="{DynamicResource ScrollFace}" BorderBrush="{DynamicResource ScrollEdge}" BorderThickness="1" CornerRadius="2" Margin="1,0">
+            <Border Background="{DynamicResource ScrollFace}" BorderBrush="{DynamicResource ScrollEdge}" BorderThickness="1" CornerRadius="{DynamicResource Radius}" Margin="1,0">
+              <Grid>
               <Path Data="M0,0 H7 M0,3 H7 M0,6 H7" Stroke="{DynamicResource ScrollGrip}" StrokeThickness="1"
                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <r:Edge Visibility="{DynamicResource ClassicOnly}"/>
+              </Grid>
             </Border>
           </ControlTemplate>
         </Setter.Value>
@@ -316,9 +322,12 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RepeatButton">
-            <Border Background="{DynamicResource ScrollFace}" BorderBrush="{DynamicResource ScrollEdge}" BorderThickness="1" CornerRadius="2" Margin="1,0">
-              <Path Data="{TemplateBinding Tag}" Stroke="{DynamicResource ScrollGlyph}" StrokeThickness="2"
-                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Border Background="{DynamicResource ScrollFace}" BorderBrush="{DynamicResource ScrollEdge}" BorderThickness="1" CornerRadius="{DynamicResource Radius}" Margin="1,0">
+              <Grid>
+                <Path Data="{TemplateBinding Tag}" Stroke="{DynamicResource ScrollGlyph}" StrokeThickness="2"
+                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <r:Edge Visibility="{DynamicResource ClassicOnly}"/>
+              </Grid>
             </Border>
           </ControlTemplate>
         </Setter.Value>
@@ -367,7 +376,7 @@
                       <ControlTemplate TargetType="Thumb">
                         <Grid Width="11" Height="20" Background="Transparent">
                           <Path Data="M0.5,0.5 H10.5 V14 L5.5,19 L0.5,14 Z" Fill="{DynamicResource Face}" Stroke="#607B8C"/>
-                          <Rectangle Height="3" Margin="1,1,1,0" VerticalAlignment="Top" Fill="#3CC43C"/>
+                          <Rectangle Height="3" Margin="1,1,1,0" VerticalAlignment="Top" Fill="{DynamicResource ThumbStrip}"/>
                         </Grid>
                       </ControlTemplate>
                     </Thumb.Template>

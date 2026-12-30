@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
   <!-- The everyday blue XP look. -->
   <SolidColorBrush x:Key="Bg" Color="#FFFFFF"/>
   <SolidColorBrush x:Key="Panel" Color="#ECE9D8"/>
@@ -63,4 +64,46 @@
     <GradientStop Color="#F7E08B" Offset="0"/>
     <GradientStop Color="#E0B643" Offset="1"/>
   </LinearGradientBrush>
+
+  <CornerRadius x:Key="Radius">3</CornerRadius>
+  <CornerRadius x:Key="HeadRadius">5,5,0,0</CornerRadius>
+  <CornerRadius x:Key="BarRadius">8</CornerRadius>
+  <CornerRadius x:Key="DotRadius">12</CornerRadius>
+  <sys:Double x:Key="TitleHeight">30</sys:Double>
+  <sys:Double x:Key="CaptionWidth">21</sys:Double>
+  <sys:Double x:Key="CaptionHeight">21</sys:Double>
+  <Visibility x:Key="ClassicOnly">Collapsed</Visibility>
+  <SolidColorBrush x:Key="HeadText" Color="#215DC6"/>
+  <SolidColorBrush x:Key="CaptionGlyph" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="CaptionEdge" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="DotGlyph" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="OnGreen" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="MediaGlyph" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="MediaRim" Color="#DCE8FF"/>
+  <SolidColorBrush x:Key="PlayerText" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="PlayerBar" Color="#E61E47A8"/>
+  <SolidColorBrush x:Key="PlayerBarEdge" Color="#8FB8F8"/>
+  <SolidColorBrush x:Key="ThumbStrip" Color="#3CC43C"/>
+  <LinearGradientBrush x:Key="Green" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#8AD26A" Offset="0"/>
+    <GradientStop Color="#3C9B2E" Offset="0.45"/>
+    <GradientStop Color="#2F7D22" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Media" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#8FB8F8" Offset="0"/>
+    <GradientStop Color="#3569D0" Offset="0.5"/>
+    <GradientStop Color="#1C3F94" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="CaptionBack" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#8FB8F8" Offset="0"/>
+    <GradientStop Color="#3569D0" Offset="0.5"/>
+    <GradientStop Color="#1C3F94" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="CloseBack" StartPoint="0,0" EndPoint="1,1">
+    <GradientStop Color="#F0957A" Offset="0"/>
+    <GradientStop Color="#E0492A" Offset="0.5"/>
+    <GradientStop Color="#A92B10" Offset="1"/>
+  </LinearGradientBrush>
+  <CornerRadius x:Key="MediaRadius">17</CornerRadius>
+  <Thickness x:Key="TitleMargin">0</Thickness>
 </ResourceDictionary>
