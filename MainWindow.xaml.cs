@@ -108,7 +108,7 @@ public partial class MainWindow : Window
 
     // ---- what is on screen
 
-    async Task Open(string path, bool remember = true)
+    async Task Open(string path, bool remember = true, bool back = false)
     {
         path = path.Trim().Trim('"');
         if (Paths.IsRemote(path)) path = path.TrimEnd('/');
@@ -120,12 +120,31 @@ public partial class MainWindow : Window
         if (path.Length == 0) return;
 
         int load = ++_load;
+        RememberPosition();
+        // Going back, or refreshing, puts you where you were; going into a folder starts at the top.
+        bool keepPlace = back || (_view == View.Folder && Paths.IsSame(path, _path));
+        var seen = Listing(path);
+        bool fromHome = _view == View.Home;
         _view = View.Folder;
         _thumbs.ClearVisible();
-        Home.Visibility = Visibility.Collapsed;
-        Cards.Visibility = Visibility.Visible;
-        ShowMessage("Loading…", false);
-        Cards.ItemsSource = null;
+
+        // Going back shows what was there at once, then checks it for changes.
+        bool shown = back && seen != null;
+        if (shown)
+        {
+            _path = path;
+            _items = seen!;
+            SearchBox.Text = "";
+            Render();
+            RestorePosition();
+        }
+        else
+        {
+            Home.Visibility = Visibility.Collapsed;
+            Cards.Visibility = Visibility.Visible;
+            ShowMessage("Loading…", false);
+            Cards.ItemsSource = null;
+        }
 
         List<Item>? items = null;
         string? error = null;
@@ -155,9 +174,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (remember && _path.Length > 0 && _path != path) _history.Push(_path);
+        // An empty entry stands for the home screen.
+        if (remember && (fromHome || (_path.Length > 0 && _path != path))) _history.Push(fromHome ? "" : _path);
         _path = path;
+        if (seen != null) items = Reuse(items, seen);
+        bool unchanged = shown && items.SequenceEqual(seen!);
         _items = items;
+        KeepListing(path, items);
         if (_index.Update(path, items) is { Count: > 0 } added) _ = MakeMissingCovers(added);
         if (_settings.Root.Length == 0 || !path.StartsWith(_settings.Root, StringComparison.OrdinalIgnoreCase))
             _settings.Root = path;
@@ -165,8 +188,17 @@ public partial class MainWindow : Window
         if (newLibrary) _settings.Library = path;
         _settings.Save();
 
-        SearchBox.Text = "";
-        Render();
+        if (!unchanged)
+        {
+            if (shown) RenderKeepingPlace();
+            else
+            {
+                SearchBox.Text = "";
+                Render();
+                if (keepPlace) RestorePosition();
+                else Scroller?.ScrollToTop();
+            }
+        }
         // The first folder chosen becomes the library. At start-up the scan is started by the caller.
         if (newLibrary && remember) await Rescan();
     }
@@ -174,9 +206,11 @@ public partial class MainWindow : Window
     void Show(View view)
     {
         _load++; // abandons a folder that is still loading
+        RememberPosition();
         _view = view;
         if (SearchBox.Text.Length > 0) SearchBox.Text = ""; // renders
         else Render();
+        RestorePosition();
     }
 
     void Render()
@@ -347,6 +381,7 @@ public partial class MainWindow : Window
         if (roots.Count == 0) return;
         _scan?.Cancel();
         var run = _scan = new CancellationTokenSource();
+        KeepAwake();
         ScanText.Text = "Scanning library…";
         _scanned = [];
         await LoadFolders();
@@ -367,9 +402,10 @@ public partial class MainWindow : Window
         }
         if (_scan != run) return;
         _scan = null;
+        KeepAwake();
         _thumbs.LookForCoversAgain();
         _ = MakeMissingCovers(_index.Items);
-        if (_view == View.Home || SearchBox.Text.Length > 0) Render();
+        if (_view == View.Home || SearchBox.Text.Length > 0) RenderKeepingPlace();
     }
 
     async void Library_Click(object sender, RoutedEventArgs e)
@@ -523,7 +559,7 @@ public partial class MainWindow : Window
         SetPage(null);
         // Favourites, ratings and watch positions may all have changed.
         if (_view == View.Folder && SearchBox.Text.Length == 0) _items.ForEach(Dress);
-        else Render();
+        else RenderKeepingPlace();
     }
 
     void SetPage(UserControl? page)
@@ -534,7 +570,7 @@ public partial class MainWindow : Window
         (old as PlayerPage)?.Leave();
 
         Page.Content = page;
-        _thumbs.Paused = page is PlayerPage;
+        _thumbs.Paused = page is PlayerPage or DetailsPage; // both want the NAS to themselves
         Page.Visibility = page == null ? Visibility.Collapsed : Visibility.Visible;
         Browse.Visibility = page == null ? Visibility.Visible : Visibility.Hidden;
 
@@ -602,7 +638,7 @@ public partial class MainWindow : Window
         if (SearchBox.Text.Length > 0) SearchBox.Text = "";
         else if (_view is View.Favourites or View.Tag) Show(View.Home);
         else if (_view == View.Home) return;
-        else if (_history.TryPop(out var previous)) await Open(previous, remember: false);
+        else if (_history.TryPop(out var previous) && previous.Length > 0) await Open(previous, remember: false, back: true);
         else Show(View.Home);
     }
 
@@ -616,7 +652,7 @@ public partial class MainWindow : Window
 
     async void Up_Click(object sender, RoutedEventArgs e)
     {
-        if (ParentOf(_path) is { } parent) await Open(parent);
+        if (ParentOf(_path) is { } parent) await Open(parent, back: true);
     }
 
     async void Refresh_Click(object sender, RoutedEventArgs e) => await Refresh();
@@ -704,6 +740,7 @@ public partial class MainWindow : Window
         if (root.Length == 0) return;
 
         var run = _bulk = new CancellationTokenSource();
+        KeepAwake();
         GenerateButton.Content = "Stop generating";
         Progress.Text = "Finding videos…";
         try
@@ -746,6 +783,7 @@ public partial class MainWindow : Window
         if (_bulk == null)
         {
             _bulk = new CancellationTokenSource();
+            KeepAwake();
             GenerateButton.Content = "Stop generating";
         }
         _thumbs.RequestBulk(missing);
@@ -755,6 +793,7 @@ public partial class MainWindow : Window
     {
         _bulk?.Cancel();
         _bulk = null;
+        KeepAwake();
         _thumbs.ClearBulk();
     }
 
@@ -778,6 +817,7 @@ public partial class MainWindow : Window
         Progress.Text = left > 0 ? $"Thumbnails: {left} to go" : "";
         if (left > 0) return;
         _bulk = null;
+        KeepAwake();
         GenerateButton.Content = "Generate all thumbnails";
     }
 
@@ -929,6 +969,8 @@ public partial class MainWindow : Window
         _thumbs.ClearVisible();
         Thumbnailer.ClearCache();
         _index.Items.ForEach(i => i.Thumb = null);
+        _listings.Clear();
+        _items.ForEach(i => i.Thumb = null);
         if (_view == View.Folder && SearchBox.Text.Length == 0) await Open(_path, false);
         else if (_path.Length > 0) Render();
     }

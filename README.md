@@ -23,6 +23,7 @@ Point it at a folder on your NAS and you get thumbnails, previews, resume and fa
 - **Channel surfing:** jumps into random spots in random videos; press `N` for the next
 - **Highlight reel:** plays your bookmarked moments back to back, 30 seconds each
 - A live thumbnail status window shows what is being built and what failed
+- Keeps the PC awake while it scans or makes thumbnails (the screen can still turn off)
 - Skips sample clips and Synology housekeeping folders
 
 ![Browsing folders](docs/folders.png)

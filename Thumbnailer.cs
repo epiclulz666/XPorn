@@ -17,7 +17,7 @@ namespace Reel;
 public sealed class Thumbnailer : IDisposable
 {
     public const int Workers = 8, LocalWorkers = 2;
-    readonly SemaphoreSlim _local = new(LocalWorkers);
+    readonly SemaphoreSlim _local = new(LocalWorkers), _localBulk = new(LocalWorkers);
     const uint MaxWidth = 480;
 
     static bool CanGrabExtras(Item item) => !Paths.IsRemote(item.Path);
@@ -29,14 +29,14 @@ public sealed class Thumbnailer : IDisposable
     readonly Queue<Item> _bulk = new();
     readonly HashSet<string> _queued = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Holds back the background queue, so it doesn't compete with a video being played.</summary>
+    /// <summary>Holds back the background queue while a video is being looked at or played.</summary>
     public volatile bool Paused;
     // On-screen requests being worked on, and folders that had no picture to show, with when.
     readonly HashSet<Item> _busy = [];
     readonly Dictionary<string, long> _noCover = new(StringComparer.OrdinalIgnoreCase);
     const int LookAgain = 2 * 60 * 1000;
     readonly HashSet<string> _failed = new(StringComparer.OrdinalIgnoreCase);
-    readonly SemaphoreSlim _signal = new(0);
+    readonly SemaphoreSlim _signal = new(0), _bulkSignal = new(0);
     readonly object _lock = new();
     readonly CancellationTokenSource _stop = new();
 
@@ -214,7 +214,12 @@ public sealed class Thumbnailer : IDisposable
     public Thumbnailer()
     {
         Directory.CreateDirectory(CacheFolder);
-        for (int i = 0; i < Workers; i++) Task.Run(Work);
+        // Separate workers, so what is on screen is never stuck behind the background queue.
+        for (int i = 0; i < Workers; i++)
+        {
+            Task.Run(() => Work(bulk: false));
+            Task.Run(() => Work(bulk: true));
+        }
     }
 
     static string Hash(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..32];
@@ -270,7 +275,7 @@ public sealed class Thumbnailer : IDisposable
                 if (_queued.Add(item.Path)) { _bulk.Enqueue(item); added++; }
             total = _bulk.Count;
         }
-        if (added > 0) _signal.Release(added);
+        if (added > 0) _bulkSignal.Release(added);
         BulkRemaining?.Invoke(total);
     }
 
@@ -282,30 +287,33 @@ public sealed class Thumbnailer : IDisposable
         BulkRemaining?.Invoke(0);
     }
 
-    async Task Work()
+    async Task Work(bool bulk)
     {
         while (!_stop.IsCancellationRequested)
         {
-            try { await _signal.WaitAsync(_stop.Token); }
+            try { await (bulk ? _bulkSignal : _signal).WaitAsync(_stop.Token); }
             catch (OperationCanceledException) { return; }
 
-            // Cards on screen are still served while paused.
-            while (Paused && !_stop.IsCancellationRequested)
+            // The background queue waits for the screen, and for a video being looked at or played.
+            while (bulk && !_stop.IsCancellationRequested)
             {
-                lock (_lock) if (_visible.Count > 0) break;
-                await Task.Delay(500);
+                lock (_lock) if (!Paused && _visible.Count == 0 && _busy.Count == 0) break;
+                await Task.Delay(200);
             }
 
             Item? item = null;
-            bool bulk = false;
             lock (_lock)
             {
-                if (_visible.First is { } node) { item = node.Value; _visible.RemoveFirst(); _busy.Add(item); }
-                else if (_bulk.TryDequeue(out item)) { bulk = true; _queued.Remove(item.Path); }
+                if (bulk)
+                {
+                    if (_bulk.TryDequeue(out item)) _queued.Remove(item.Path);
+                }
+                else if (_visible.First is { } node) { item = node.Value; _visible.RemoveFirst(); _busy.Add(item); }
             }
             if (item == null) continue;
-
-            var gate = Paths.IsRemote(item.Path) ? null : _local;
+            // Only making a picture is rationed; one already saved is loaded straight away.
+            bool saved = !item.IsFolder && !NeedsPicture(item);
+            var gate = saved || Paths.IsRemote(item.Path) ? null : bulk ? _localBulk : _local;
             try
             {
                 if (gate != null) await gate.WaitAsync(_stop.Token);
@@ -466,6 +474,10 @@ public sealed class Thumbnailer : IDisposable
 
     static string Clock(double seconds) => TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
 
+    // A NAS can be slow to answer, so frames from one are given longer.
+    static bool OnNetwork(string path) => Paths.IsRemote(path) || path.StartsWith(@"\\")
+        || Path.GetPathRoot(path) is { Length: > 0 } root && new DriveInfo(root).DriveType == DriveType.Network;
+
     async Task<(BitmapSource? Frame, double Brightness)> Grab(string path, double seconds, double aspectFix)
     {
         using var media = Bridge.Media(_vlc, path, background: true);
@@ -520,7 +532,7 @@ public sealed class Thumbnailer : IDisposable
         try
         {
             player.Play();
-            await Task.WhenAny(done.Task, Task.Delay(Paths.IsRemote(path) ? 30000 : 12000, _stop.Token));
+            await Task.WhenAny(done.Task, Task.Delay(OnNetwork(path) ? 30000 : 12000, _stop.Token));
         }
         finally
         {
