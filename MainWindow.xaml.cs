@@ -158,6 +158,7 @@ public partial class MainWindow : Window
         if (remember && _path.Length > 0 && _path != path) _history.Push(_path);
         _path = path;
         _items = items;
+        if (_index.Update(path, items) is { Count: > 0 } added) _ = MakeMissingCovers(added);
         if (_settings.Root.Length == 0 || !path.StartsWith(_settings.Root, StringComparison.OrdinalIgnoreCase))
             _settings.Root = path;
         bool newLibrary = _settings.Library.Length == 0 && !Network.IsServerOnly(path);
@@ -339,7 +340,7 @@ public partial class MainWindow : Window
 
     // ---- the library
 
-    // FTPS is slow to read, so at start-up a server already scanned is left as it was remembered.
+    // FTPS is slow to read, so at start-up a server scanned in the last day is left as it was remembered.
     async Task Rescan(bool starting = false)
     {
         var roots = LibraryRoots();
@@ -353,7 +354,7 @@ public partial class MainWindow : Window
         var found = new Progress<int>(n => { if (_scan == run) ScanText.Text = $"Scanning library: {n} found"; });
         try
         {
-            var skipped = starting ? roots.Where(r => Paths.IsRemote(r) && _index.Knows(r)).ToList() : [];
+            var skipped = starting ? roots.Where(r => Paths.IsRemote(r) && _index.Knows(r) && !_index.Due(r)).ToList() : [];
             var failed = await _index.Scan(roots, found, run.Token, skipped);
             _scanned = roots.Except(failed).Except(skipped).ToList();
             _scannedAt = Environment.TickCount64;
@@ -367,6 +368,7 @@ public partial class MainWindow : Window
         if (_scan != run) return;
         _scan = null;
         _thumbs.LookForCoversAgain();
+        _ = MakeMissingCovers(_index.Items);
         if (_view == View.Home || SearchBox.Text.Length > 0) Render();
     }
 
@@ -532,6 +534,7 @@ public partial class MainWindow : Window
         (old as PlayerPage)?.Leave();
 
         Page.Content = page;
+        _thumbs.Paused = page is PlayerPage;
         Page.Visibility = page == null ? Visibility.Collapsed : Visibility.Visible;
         Browse.Visibility = page == null ? Visibility.Visible : Visibility.Hidden;
 
@@ -695,10 +698,10 @@ public partial class MainWindow : Window
 
     async void Generate_Click(object sender, RoutedEventArgs e)
     {
-        if (_bulk != null) { StopBulk(); return; }
+        if (_bulk != null) { _coversStopped = true; StopBulk(); return; }
+        _coversStopped = false;
         var root = _view == View.Folder ? _path : _settings.Library;
         if (root.Length == 0) return;
-        if (Paths.IsRemote(root)) { Progress.Text = "Thumbnails aren't made over FTPS"; return; }
 
         var run = _bulk = new CancellationTokenSource();
         GenerateButton.Content = "Stop generating";
@@ -723,11 +726,29 @@ public partial class MainWindow : Window
             Progress.Text = "Waiting for the library scan…";
             while (_scan != null) await Task.Delay(250, token);
         }
+        if (Paths.IsRemote(folder) && _index.Knows(folder)) // remembered, and slow to read again
+            return _index.Items.Where(i => Paths.IsInside(i.Path, folder)).ToList();
         if (Environment.TickCount64 - _scannedAt < ScanStaysFresh && _scanned.Any(Holds))
             return _index.Items.Where(i => Paths.IsInside(i.Path, folder)).ToList();
 
         Progress.Text = "Finding videos…";
         return await Task.Run(() => Library.Walk(folder, token).ToList(), token);
+    }
+
+    bool _coversStopped; // Stop was pressed, so don't start again by ourselves
+
+    /// <summary>Queues a thumbnail for each of these that has none yet. Ones already made are left alone.</summary>
+    async Task MakeMissingCovers(IReadOnlyList<Item> videos)
+    {
+        if (_coversStopped) return;
+        var missing = await Task.Run(() => videos.Where(Thumbnailer.NeedsPicture).ToList());
+        if (missing.Count == 0 || _coversStopped) return;
+        if (_bulk == null)
+        {
+            _bulk = new CancellationTokenSource();
+            GenerateButton.Content = "Stop generating";
+        }
+        _thumbs.RequestBulk(missing);
     }
 
     void StopBulk()
@@ -873,11 +894,8 @@ public partial class MainWindow : Window
             if (item.Stars > 0) Add("No rating", () => Mark(() => Marks.Rate(item, 0)));
             menu.Items.Add(new Separator());
         }
-        if (!Paths.IsRemote(item.Path))
-        {
-            Add("New thumbnail", Regenerate);
-            Add("Show in Explorer", () => Process.Start("explorer.exe", $"/select,\"{_menuItem.Path}\""));
-        }
+        Add("New thumbnail", Regenerate);
+        if (!Paths.IsRemote(item.Path)) Add("Show in Explorer", () => Process.Start("explorer.exe", $"/select,\"{_menuItem.Path}\""));
 
         void Add(string header, Action action)
         {
@@ -906,6 +924,7 @@ public partial class MainWindow : Window
     async void Clear_Click(object sender, RoutedEventArgs e)
     {
         if (!App.Confirm(this, "Delete all cached thumbnails from this PC? Your videos are not touched.")) return;
+        _coversStopped = true; // or they would all be made again straight away
         StopBulk();
         _thumbs.ClearVisible();
         Thumbnailer.ClearCache();

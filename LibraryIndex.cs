@@ -7,7 +7,12 @@ namespace Reel;
 public sealed class LibraryIndex
 {
     public sealed record Entry(string Path, long Size, DateTime Modified, DateTime Added);
-    sealed record Saved(string? Root, List<Entry> Videos, List<string>? Roots = null);
+    sealed record Saved(string? Root, List<Entry> Videos, List<string>? Roots = null, Dictionary<string, DateTime>? Scanned = null);
+
+    Dictionary<string, DateTime> _scanned = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether it is a day or more since this folder was read in full.</summary>
+    public bool Due(string root) => !_scanned.TryGetValue(root, out var when) || DateTime.UtcNow - when > TimeSpan.FromDays(1);
 
     static string FilePath => System.IO.Path.Combine(Settings.Folder, "index.json");
 
@@ -34,7 +39,12 @@ public sealed class LibraryIndex
         try
         {
             if (JsonSerializer.Deserialize<Saved>(File.ReadAllText(FilePath)) is { } saved)
+            {
                 index.Use(saved.Roots ?? [saved.Root ?? ""], saved.Videos.Select(e => ToItem(e.Path, e.Size, e.Modified, e.Added)).ToList());
+                // An index from an older version goes by when it was written.
+                var written = File.GetLastWriteTimeUtc(FilePath);
+                foreach (var root in index.Roots) index._scanned[root] = saved.Scanned?.GetValueOrDefault(root, written) ?? written;
+            }
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
         return index;
@@ -106,9 +116,46 @@ public sealed class LibraryIndex
             }
             covered.Add(root);
         }
+        foreach (var root in scanned.Keys) _scanned[root] = now;
         Use(covered, items);
         Save();
         return failed;
+    }
+
+    /// <summary>
+    /// Takes in a folder that has just been listed: new videos are added, and those from files or
+    /// folders that have gone are dropped. Returns the new ones.
+    /// </summary>
+    public List<Item> Update(string folder, IReadOnlyList<Item> listing)
+    {
+        if (!Knows(folder)) return [];
+        var subfolders = listing.Where(i => i.IsFolder).Select(i => i.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        int length = folder.TrimEnd('\\', '/').Length;
+
+        var items = Items.Where(v =>
+        {
+            if (!Paths.IsInside(v.Path, folder)) return true;
+            var rest = v.Path[length..].TrimStart('\\', '/');
+            int cut = rest.IndexOfAny(['\\', '/']);
+            return cut >= 0 && subfolders.Contains(rest[..cut]); // videos directly here come from the listing
+        }).ToList();
+
+        var added = new List<Item>();
+        bool changed = false;
+        foreach (var video in listing.Where(i => !i.IsFolder))
+        {
+            var old = Find(video.Path);
+            if (old != null && old.Size == video.Size && old.Modified == video.Modified) { items.Add(old); continue; }
+            var item = ToItem(video.Path, video.Size, video.Modified, old?.Added ?? DateTime.UtcNow);
+            items.Add(item);
+            added.Add(item);
+            changed = true;
+        }
+        if (!changed && items.Count == Items.Count) return [];
+
+        Use(Roots, items);
+        Save();
+        return added;
     }
 
     void Use(List<string> roots, List<Item> items)
@@ -124,7 +171,7 @@ public sealed class LibraryIndex
         try
         {
             Directory.CreateDirectory(Settings.Folder);
-            var saved = new Saved(null, Items.Select(i => new Entry(i.Path, i.Size, i.Modified, i.Added)).ToList(), Roots);
+            var saved = new Saved(null, Items.Select(i => new Entry(i.Path, i.Size, i.Modified, i.Added)).ToList(), Roots, _scanned);
             File.WriteAllText(FilePath, JsonSerializer.Serialize(saved));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }

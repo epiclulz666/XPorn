@@ -2,7 +2,7 @@
 
 **A Windows player and organiser for your own adult video collection on a NAS, dressed up like it's 2001.**
 
-Point it at a folder on your NAS and you get thumbnails and previews (over SMB), resume and favourites, all in one self-contained `.exe`.
+Point it at a folder on your NAS and you get thumbnails, previews, resume and favourites, all in one self-contained `.exe`.
 
 **[Get the latest version](#get-the-latest-version)** by building it yourself.
 
@@ -14,7 +14,7 @@ Point it at a folder on your NAS and you get thumbnails and previews (over SMB),
 
 ### Browse your collection
 - Works with **SMB shares** and **FTP over TLS (FTPS)** servers
-- XP-style folders, each with a cover picked from inside it (SMB)
+- XP-style folders, each with a cover picked from inside it
 - Home screen with Keep watching, All folders, Recently added and Favourites
 - Search across the whole library by file or folder name
 - Sort by name, newest, largest or rating, and resize thumbnails with a slider
@@ -29,7 +29,7 @@ Point it at a folder on your NAS and you get thumbnails and previews (over SMB),
 
 ### See what's in a video before you play it
 
-**Pictures are only made for SMB shares and local folders, not FTPS.** Grabbing frames over FTPS takes too long, so FTPS videos and folders show the default icons, with no scene pictures. If you've already made pictures for a video over SMB, they're used over FTPS too, including as folder covers. An FTPS library is scanned the first time and then remembered: use **Rescan library** to pick up new files.
+**Every video gets one thumbnail, made once.** New videos are picked up and given one automatically, and the ones already made are left alone. Scene pictures, hover flick-through and seek bar previews are only made for SMB shares and local folders, as they take too long over FTPS. An FTPS library is remembered between runs and re-read in the background once a day; opening a folder updates it straight away, and **Rescan library** updates everything.
 - Thumbnails taken from a little way in, so you don't just get title screens
 - A video keeps one thumbnail however you reach it
 - Hover over a video to flick through scenes
