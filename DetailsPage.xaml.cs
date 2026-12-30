@@ -136,6 +136,13 @@ public partial class DetailsPage : UserControl
                 return;
             }
 
+            // Over FTPS only pictures made earlier are shown, so don't lay out ten black boxes.
+            if (Paths.IsRemote(_item.Path) && _thumbs.Cached(_item, "s0") == null)
+            {
+                ScenesTitle.Text = "Scene pictures aren't made for FTPS videos.";
+                return;
+            }
+
             // Lay out the empty slots first so the frames fill in without the page jumping.
             var slots = new Image[SceneCount];
             for (int i = 0; i < SceneCount; i++)

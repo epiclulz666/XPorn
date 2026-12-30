@@ -12,12 +12,15 @@ namespace Reel;
 /// <summary>
 /// Grabs frames with VLC into memory and caches them as JPEGs. What is on screen is served
 /// first (newest request wins); bulk "generate all" work runs behind it.
+/// Nothing is grabbed over FTPS, which is too slow: those files only get pictures already in the cache.
 /// </summary>
 public sealed class Thumbnailer : IDisposable
 {
     public const int Workers = 8, LocalWorkers = 2;
     readonly SemaphoreSlim _local = new(LocalWorkers);
     const uint MaxWidth = 480;
+
+    static bool CanGrab(Item item) => !Paths.IsRemote(item.Path);
 
     public static readonly string CacheFolder = Path.Combine(Settings.Folder, "thumbs");
 
@@ -125,6 +128,7 @@ public sealed class Thumbnailer : IDisposable
     {
         var file = CacheFile(item, $"_s{index}.jpg");
         if (File.Exists(file)) return Load(file);
+        if (!CanGrab(item)) return null;
         using var job = Track(item, "Scene picture");
         job.Step = $"Grabbing the frame at {Clock(seconds)}";
         var (frame, _) = await Grab(item.Path, seconds, aspectFix);
@@ -150,6 +154,7 @@ public sealed class Thumbnailer : IDisposable
     public async Task<BitmapSource?> Frame(Item item, string name, double seconds)
     {
         if (Cached(item, name) is { } saved) return saved;
+        if (!CanGrab(item)) return null;
         await _onDemand.WaitAsync(_stop.Token);
         try
         {
@@ -168,6 +173,7 @@ public sealed class Thumbnailer : IDisposable
     public async Task<BitmapSource?> Preview(Item item, int index)
     {
         if (Cached(item, $"s{index}") is { } saved) return saved;
+        if (!CanGrab(item)) return null;
         var info = await Info(item);
         if (info.Seconds < SceneCount) return null;
         return await Frame(item, $"s{index}", info.Seconds * (index + 0.5) / SceneCount);
@@ -226,6 +232,7 @@ public sealed class Thumbnailer : IDisposable
     public void Request(Item item)
     {
         if (item.Thumb != null) return;
+        if (item.IsFolder && !CanGrab(item)) return; // finding a cover means reading the folder
         lock (_lock)
         {
             if (_busy.Contains(item)) return;
@@ -242,7 +249,7 @@ public sealed class Thumbnailer : IDisposable
         int added = 0, total;
         lock (_lock)
         {
-            foreach (var item in items) { _bulk.Enqueue(item); added++; }
+            foreach (var item in items.Where(CanGrab)) { _bulk.Enqueue(item); added++; }
             total = _bulk.Count;
         }
         if (added > 0) _signal.Release(added);
@@ -318,6 +325,7 @@ public sealed class Thumbnailer : IDisposable
         var jpg = CacheFile(item, ".jpg");
         if (!File.Exists(jpg))
         {
+            if (!CanGrab(item)) return;
             lock (_lock) if (_failed.Contains(item.Path)) return;
             if (!await Generate(item))
             {
@@ -340,6 +348,7 @@ public sealed class Thumbnailer : IDisposable
     /// <summary>Replaces a thumbnail with a frame from somewhere else in the video.</summary>
     public async Task Regenerate(Item item)
     {
+        if (!CanGrab(item)) return;
         lock (_lock) _failed.Remove(item.Path);
         if (await Task.Run(() => Generate(item, 0.05 + Random.Shared.NextDouble() * 0.85))) ShowCached(item);
     }

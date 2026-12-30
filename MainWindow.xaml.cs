@@ -695,6 +695,7 @@ public partial class MainWindow : Window
         if (_bulk != null) { StopBulk(); return; }
         var root = _view == View.Folder ? _path : _settings.Library;
         if (root.Length == 0) return;
+        if (Paths.IsRemote(root)) { Progress.Text = "Thumbnails aren't made over FTPS"; return; }
 
         var run = _bulk = new CancellationTokenSource();
         GenerateButton.Content = "Stop generating";
@@ -869,8 +870,11 @@ public partial class MainWindow : Window
             if (item.Stars > 0) Add("No rating", () => Mark(() => Marks.Rate(item, 0)));
             menu.Items.Add(new Separator());
         }
-        Add("New thumbnail", Regenerate);
-        if (!Paths.IsRemote(item.Path)) Add("Show in Explorer", () => Process.Start("explorer.exe", $"/select,\"{_menuItem.Path}\""));
+        if (!Paths.IsRemote(item.Path))
+        {
+            Add("New thumbnail", Regenerate);
+            Add("Show in Explorer", () => Process.Start("explorer.exe", $"/select,\"{_menuItem.Path}\""));
+        }
 
         void Add(string header, Action action)
         {
