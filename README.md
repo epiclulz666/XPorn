@@ -29,7 +29,7 @@ Point it at a folder on your NAS and you get thumbnails and previews (over SMB),
 
 ### See what's in a video before you play it
 
-**Pictures are only made for SMB shares and local folders, not FTPS.** Grabbing frames over FTPS takes too long, so FTPS videos and folders show the default icons, with no scene pictures. If you've already made pictures for a video over SMB, they're used over FTPS too.
+**Pictures are only made for SMB shares and local folders, not FTPS.** Grabbing frames over FTPS takes too long, so FTPS videos and folders show the default icons, with no scene pictures. If you've already made pictures for a video over SMB, they're used over FTPS too, including as folder covers. An FTPS library is scanned the first time and then remembered: use **Rescan library** to pick up new files.
 - Thumbnails taken from a little way in, so you don't just get title screens
 - A video keeps one thumbnail however you reach it
 - Hover over a video to flick through scenes

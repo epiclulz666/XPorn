@@ -38,6 +38,17 @@ public sealed class Thumbnailer : IDisposable
 
     public event Action<int>? BulkRemaining;
 
+    /// <summary>Every video the library remembers, for covering folders without reading them.</summary>
+    public Func<IReadOnlyList<Item>> Remembered { get; set; } = () => [];
+
+    /// <summary>Lets folders that had no picture be tried again.</summary>
+    public void LookForCoversAgain() { lock (_lock) _noCover.Clear(); }
+
+    // Over FTPS a folder borrows a picture already on this PC from one of its videos.
+    Item? SavedCover(string folder) => Remembered()
+        .Where(v => Paths.IsInside(v.Path, folder))
+        .FirstOrDefault(v => File.Exists(CacheFile(v, ".jpg")));
+
     // ---- what is going on, for the status window
 
     public sealed class Job(Item item, string what) : IDisposable
@@ -232,7 +243,7 @@ public sealed class Thumbnailer : IDisposable
     public void Request(Item item)
     {
         if (item.Thumb != null) return;
-        if (item.IsFolder && !CanGrab(item)) return; // finding a cover means reading the folder
+
         lock (_lock)
         {
             if (_busy.Contains(item)) return;
@@ -311,6 +322,14 @@ public sealed class Thumbnailer : IDisposable
         if (item.IsFolder)
         {
             Item? cover;
+            if (!CanGrab(item))
+            {
+                cover = SavedCover(item.Path);
+                if (cover == null) return;
+                await Process(cover, show: true);
+                item.Thumb = cover.Thumb;
+                return;
+            }
             using (Job job = Track(item, "Folder cover"))
             {
                 job.Step = "Looking for a video in the folder";

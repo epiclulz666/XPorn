@@ -15,6 +15,9 @@ public sealed class LibraryIndex
 
     public bool Covers(string path) => Roots.Any(r => Paths.IsInside(path, r));
 
+    /// <summary>Whether this folder has been scanned before.</summary>
+    public bool Knows(string root) => Roots.Any(r => Paths.IsSame(r, root) || Paths.IsInside(root, r));
+
     /// <summary>The path below its library folder, which is what search looks through.</summary>
     public string? Below(string path) =>
         Roots.FirstOrDefault(r => Paths.IsInside(path, r)) is { } root ? path[root.TrimEnd('\\', '/').Length..] : null;
@@ -48,9 +51,11 @@ public sealed class LibraryIndex
 
     /// <summary>
     /// Walks the library again. A folder that can't be reached keeps what was known about it.
+    /// Folders in <paramref name="skip"/> aren't read and keep what was known too.
     /// Returns the folders that couldn't be reached.
     /// </summary>
-    public async Task<List<string>> Scan(IReadOnlyList<string> roots, IProgress<int> found, CancellationToken token)
+    public async Task<List<string>> Scan(IReadOnlyList<string> roots, IProgress<int> found, CancellationToken token,
+        IReadOnlyCollection<string>? skip = null)
     {
         var failed = new List<string>();
         var scanned = await Task.Run(() =>
@@ -59,6 +64,7 @@ public sealed class LibraryIndex
             int count = 0;
             foreach (var root in roots)
             {
+                if (skip?.Contains(root) == true) continue;
                 try
                 {
                     Library.List(root); // throws if the folder is unreachable
@@ -82,7 +88,7 @@ public sealed class LibraryIndex
         var now = DateTime.UtcNow;
         foreach (var root in roots)
         {
-            bool known = Roots.Any(r => Paths.IsSame(r, root) || Paths.IsInside(root, r));
+            bool known = Knows(root);
             if (!scanned.TryGetValue(root, out var videos))
             {
                 if (!known) continue;

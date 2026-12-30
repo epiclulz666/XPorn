@@ -41,7 +41,7 @@ public partial class MainWindow : Window
     {
         App.XpFrame(this);
         InitializeComponent();
-        _thumbs = new Thumbnailer();
+        _thumbs = new Thumbnailer { Remembered = () => _index.Items };
         _thumbs.BulkRemaining += left => Dispatcher.BeginInvoke(() => ShowProgress(left));
         foreach (var list in new[] { Cards, ContinueList, FolderList, RecentList, FavouriteList }) list.ContextMenu = new ContextMenu();
 
@@ -73,7 +73,7 @@ public partial class MainWindow : Window
             await Open(_settings.Root, remember: false);
             if (_path.Length == 0) return;
             Show(View.Home);
-            await Rescan();
+            await Rescan(starting: true);
         };
         Closing += (_, _) => ShowBrowse();
         Activated += (_, _) => (LockScreen.Content as LockPage)?.FocusBox();
@@ -339,7 +339,8 @@ public partial class MainWindow : Window
 
     // ---- the library
 
-    async Task Rescan()
+    // FTPS is slow to read, so at start-up a server already scanned is left as it was remembered.
+    async Task Rescan(bool starting = false)
     {
         var roots = LibraryRoots();
         if (roots.Count == 0) return;
@@ -352,8 +353,9 @@ public partial class MainWindow : Window
         var found = new Progress<int>(n => { if (_scan == run) ScanText.Text = $"Scanning library: {n} found"; });
         try
         {
-            var failed = await _index.Scan(roots, found, run.Token);
-            _scanned = roots.Except(failed).ToList();
+            var skipped = starting ? roots.Where(r => Paths.IsRemote(r) && _index.Knows(r)).ToList() : [];
+            var failed = await _index.Scan(roots, found, run.Token, skipped);
+            _scanned = roots.Except(failed).Except(skipped).ToList();
             _scannedAt = Environment.TickCount64;
             ScanText.Text = failed.Count == 0 ? "" : $"Couldn't reach {string.Join(", ", failed)}";
         }
@@ -364,6 +366,7 @@ public partial class MainWindow : Window
         }
         if (_scan != run) return;
         _scan = null;
+        _thumbs.LookForCoversAgain();
         if (_view == View.Home || SearchBox.Text.Length > 0) Render();
     }
 
