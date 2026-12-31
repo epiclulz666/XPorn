@@ -21,6 +21,7 @@ public partial class PlayerPage : UserControl
     double _jumpTo;     // surfing: how far in to jump once the length is known
     double _watched;    // seconds this one has actually played
     DateTime _started;
+    volatile bool _moved; // this one has got past its first moment
     readonly List<Item> _videos;
     readonly Settings _settings;
     readonly Thumbnailer _thumbs;
@@ -63,6 +64,7 @@ public partial class PlayerPage : UserControl
         InitializeComponent();
 
         _player = new MediaPlayer(_vlc) { EnableMouseInput = false, EnableKeyInput = false };
+        _player.TimeChanged += (_, e) => { if (e.Time > 0) _moved = true; };
         Volume.Value = settings.Volume;
         _timer.Tick += (_, _) => Tick();
 
@@ -123,6 +125,7 @@ public partial class PlayerPage : UserControl
         };
         _jumpTo = Mode == PlayMode.Surf ? 0.1 + Random.Shared.NextDouble() * 0.65 : 0;
         _watched = 0;
+        _moved = false;
         _started = DateTime.UtcNow;
         if (start > 0) media.AddOption(FormattableString.Invariant($":start-time={start:0.###}"));
         _playing = item;
@@ -173,7 +176,7 @@ public partial class PlayerPage : UserControl
 
         double left = Math.Clamp(e.GetPosition(Overlay).X - SeekPreview.Width / 2, 8, Math.Max(8, Overlay.ActualWidth - SeekPreview.Width - 8));
         SeekPreview.Margin = new Thickness(left, 0, 0, Controls.ActualHeight + 22);
-        SeekTime.Text = Format((long)(fraction * length * 1000));
+        SeekTime.Text = Clock.Text(fraction * length);
         SeekPreview.Visibility = Visibility.Visible;
 
         // The bar is split into slots so that frames can be reused.
@@ -222,7 +225,7 @@ public partial class PlayerPage : UserControl
             catch (Exception e) when (e is IOException or NotSupportedException) { }
             finally { File.Delete(file); }
         }
-        TitleText.Text = added ? $"Bookmarked {Format((long)(seconds * 1000))}" : "Already bookmarked here";
+        TitleText.Text = added ? $"Bookmarked {Clock.Text(seconds)}" : "Already bookmarked here";
         _noticeUntil = DateTime.UtcNow.AddSeconds(2);
         ShowControls();
     }
@@ -267,7 +270,7 @@ public partial class PlayerPage : UserControl
     {
         if (Mode != PlayMode.Normal && MoveOn()) return;
         long time = Math.Max(0, _player.Time), length = Math.Max(0, _player.Length);
-        TimeText.Text = Format(time);
+        TimeText.Text = Clock.Text(time / 1000.0);
         if (_player.IsPlaying && DateTime.UtcNow > _nextSave)
         {
             _nextSave = DateTime.UtcNow.AddSeconds(10);
@@ -275,7 +278,11 @@ public partial class PlayerPage : UserControl
         }
         DrawTicks();
         if (DateTime.UtcNow > _noticeUntil) { _noticeUntil = DateTime.MaxValue; ShowMarks(); }
-        LengthText.Text = Format(length);
+        LengthText.Text = Clock.Text(length / 1000.0);
+        // Rather than leave a black screen with no explanation. VLC calls a file it couldn't open "ended".
+        if (Mode == PlayMode.Normal && !_moved && _player.State is VLCState.Ended or VLCState.Error
+            && DateTime.UtcNow - _started > TimeSpan.FromSeconds(1))
+            TitleText.Text = $"Couldn't play {Current.Name}. Is the NAS still reachable?";
 
         _updating = true;
         if (Mouse.LeftButton != MouseButtonState.Pressed) Seek.Value = Math.Max(0, _player.Position);
@@ -312,11 +319,6 @@ public partial class PlayerPage : UserControl
         Overlay.Focus();
     }
 
-    static string Format(long milliseconds)
-    {
-        var time = TimeSpan.FromMilliseconds(milliseconds);
-        return time.ToString(time.TotalHours >= 1 ? @"h\:mm\:ss" : @"m\:ss");
-    }
 
     void ShowControls()
     {
@@ -342,13 +344,28 @@ public partial class PlayerPage : UserControl
     {
         if (Window.GetWindow(this) is not { } window) return;
         _full = !_full;
+        // Changing the state of a minimised window brings it back, which the panic key mustn't.
+        bool hidden = window.WindowState == WindowState.Minimized;
         if (_full) _stateBefore = window.WindowState;
-        window.WindowState = WindowState.Normal;
+        if (!hidden) window.WindowState = WindowState.Normal;
         App.SetFullScreen(window, _full);
         window.WindowStyle = _full ? WindowStyle.None : WindowStyle.SingleBorderWindow;
         window.ResizeMode = _full ? ResizeMode.NoResize : ResizeMode.CanResize;
-        window.WindowState = _full ? WindowState.Maximized : _stateBefore;
+        if (!hidden) window.WindowState = _full ? WindowState.Maximized : _stateBefore;
+        else if (_stateBefore != WindowState.Maximized) WhenShown(window, _stateBefore);
         Overlay.Focus();
+    }
+
+    // Puts a minimised window into the right state once it is brought back.
+    static void WhenShown(Window window, WindowState state)
+    {
+        void Apply(object? sender, EventArgs e)
+        {
+            if (window.WindowState == WindowState.Minimized) return;
+            window.StateChanged -= Apply;
+            window.WindowState = state;
+        }
+        window.StateChanged += Apply;
     }
 
     void Snapshot()
@@ -393,6 +410,10 @@ public partial class PlayerPage : UserControl
             case Key.L: Favourite(); break;
             case Key.B: Bookmark(); break;
             case Key.G: EditTags(); break;
+            case Key.F1:
+                if (Window.GetWindow(this) is { } window) Shortcuts.Show(window);
+                Overlay.Focus();
+                break;
             case >= Key.D0 and <= Key.D5: Rate(e.Key - Key.D0); break;
             case >= Key.NumPad0 and <= Key.NumPad5: Rate(e.Key - Key.NumPad0); break;
             case Key.OemOpenBrackets: ChangeSpeed(Math.Max(0, _speed - 1)); break;

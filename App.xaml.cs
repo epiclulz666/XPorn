@@ -57,7 +57,7 @@ public partial class App : Application
     }
 
     // A maximised window hangs over the screen edges by the width of its resize border.
-    static void FitFrame(Window window) => window.Padding =
+    public static void FitFrame(Window window) => window.Padding =
         new Thickness(window.WindowState == WindowState.Maximized && window.Tag is not "full" ? 8 : 0);
 
     public static void SetFullScreen(Window window, bool full)
@@ -69,6 +69,9 @@ public partial class App : Application
 
     /// <summary>An OK / Cancel question in the app's own style.</summary>
     public static bool Confirm(Window owner, string question) => Dialog(owner, question, null);
+
+    /// <summary>A message with just an OK button.</summary>
+    public static void Tell(Window owner, string message) => Dialog(owner, message, null, cancel: false);
 
     /// <summary>Asks for a line of text. Null if cancelled.</summary>
     public static string? AskText(Window owner, string question, string current)
@@ -84,7 +87,8 @@ public partial class App : Application
         return Dialog(owner, question, box, box) ? box.Password : null;
     }
 
-    public static bool Dialog(Window owner, string question, UIElement? input, Control? focus = null, bool panic = false)
+    public static bool Dialog(Window owner, string question, UIElement? input, Control? focus = null, bool panic = false,
+        bool cancel = true)
     {
         var dialog = new Window
         {
@@ -104,11 +108,12 @@ public partial class App : Application
         };
         if (focus != null) dialog.Loaded += (_, _) => focus.Focus();
 
-        var ok = new Button { Content = "OK", MinWidth = 76, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        // A lone OK button is also what Esc presses.
+        var ok = new Button { Content = "OK", MinWidth = 76, IsDefault = true, IsCancel = !cancel };
         ok.Click += (_, _) => dialog.DialogResult = true;
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
         buttons.Children.Add(ok);
-        buttons.Children.Add(new Button { Content = "Cancel", MinWidth = 76, IsCancel = true });
+        if (cancel) buttons.Children.Add(new Button { Content = "Cancel", MinWidth = 76, IsCancel = true, Margin = new Thickness(8, 0, 0, 0) });
 
         var body = new StackPanel { Margin = new Thickness(18, 16, 18, 14) };
         body.Children.Add(new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, input == null ? 16 : 8) });

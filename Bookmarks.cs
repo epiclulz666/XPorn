@@ -1,4 +1,3 @@
-using System.IO;
 using System.Text.Json;
 
 namespace Reel;
@@ -6,19 +5,9 @@ namespace Reel;
 /// <summary>Spots marked inside videos, in seconds.</summary>
 public static class Bookmarks
 {
-    static string FilePath => Path.Combine(Settings.Folder, "bookmarks.json");
-    static readonly Dictionary<string, List<double>> Entries = Load();
-
-    static Dictionary<string, List<double>> Load()
-    {
-        try
-        {
-            var saved = JsonSerializer.Deserialize<Dictionary<string, List<double>>>(File.ReadAllText(FilePath));
-            if (saved != null) return new(saved, StringComparer.OrdinalIgnoreCase);
-        }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
-        return new(StringComparer.OrdinalIgnoreCase);
-    }
+    const string FileName = "bookmarks.json";
+    static readonly Dictionary<string, List<double>> Entries =
+        new(Store.Load<Dictionary<string, List<double>>>(FileName) ?? [], StringComparer.OrdinalIgnoreCase);
 
     public static IEnumerable<KeyValuePair<string, List<double>>> All => Entries;
 
@@ -52,13 +41,5 @@ public static class Bookmarks
             foreach (var spot in spots) Add(path, spot);
     }
 
-    static void Save()
-    {
-        try
-        {
-            Directory.CreateDirectory(Settings.Folder);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Entries));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-    }
+    static void Save() => Store.Save(FileName, Entries);
 }

@@ -8,20 +8,41 @@
   <Window.Resources>
     <BooleanToVisibilityConverter x:Key="Show"/>
     <!-- One titled box in the blue side pane. -->
-    <Style x:Key="TaskBox" TargetType="HeaderedContentControl">
+    <Style x:Key="TaskBox" TargetType="Expander">
       <Setter Property="Margin" Value="0,0,0,12"/>
+      <!-- Or the box would bring Windows' own black text with it, unreadable in the dark theme. -->
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="Focusable" Value="False"/>
+      <Setter Property="IsExpanded" Value="True"/>
       <Setter Property="Template">
         <Setter.Value>
-          <ControlTemplate TargetType="HeaderedContentControl">
+          <ControlTemplate TargetType="Expander">
             <StackPanel>
-              <Border CornerRadius="{DynamicResource HeadRadius}" Padding="10,5" Background="{DynamicResource TaskHead}">
-                <TextBlock Text="{TemplateBinding Header}" FontWeight="Bold" Foreground="{DynamicResource HeadText}"/>
-              </Border>
-              <Border Background="{DynamicResource TaskBody}" BorderBrush="{DynamicResource TaskEdge}" BorderThickness="1,0,1,1" Padding="11,7">
+              <!-- The title folds the box up and opens it again. -->
+              <ToggleButton Content="{TemplateBinding Header}" Focusable="False" Cursor="Hand"
+                            IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border CornerRadius="{DynamicResource HeadRadius}" Padding="10,5" Background="{DynamicResource TaskHead}">
+                      <DockPanel>
+                        <TextBlock x:Name="arrow" DockPanel.Dock="Right" Text="&#xE70E;" FontFamily="{StaticResource Icons}" FontSize="9"
+                                   Foreground="{DynamicResource HeadText}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{TemplateBinding Content}" FontWeight="Bold" Foreground="{DynamicResource HeadText}"/>
+                      </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsChecked" Value="False"><Setter TargetName="arrow" Property="Text" Value="&#xE70D;"/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <Border x:Name="body" Background="{DynamicResource TaskBody}" BorderBrush="{DynamicResource TaskEdge}" BorderThickness="1,0,1,1" Padding="11,7">
                 <ContentPresenter/>
               </Border>
             </StackPanel>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsExpanded" Value="False"><Setter TargetName="body" Property="Visibility" Value="Collapsed"/></Trigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -217,7 +238,7 @@
             </StackPanel>
           </Button>
           <Grid DockPanel.Dock="Right" Width="200" VerticalAlignment="Center">
-            <TextBox x:Name="SearchBox" TextChanged="Search_Changed"/>
+            <TextBox x:Name="SearchBox" TextChanged="Search_Changed" ToolTip="Search names, folders and tags (Ctrl+F)"/>
             <TextBlock x:Name="SearchHint" Text="Search your library" Foreground="{DynamicResource Dim}"
                        Margin="7,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
           </Grid>
@@ -233,65 +254,71 @@
     <DockPanel Grid.Row="1" Background="{DynamicResource Bg}">
       <Border DockPanel.Dock="Left" Width="200" Background="{DynamicResource Side}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <StackPanel Margin="11,12">
-            <HeaderedContentControl Style="{StaticResource TaskBox}" Header="Places">
+          <StackPanel x:Name="SidePane" Margin="11,12">
+            <Expander Style="{StaticResource TaskBox}" Header="Places">
               <StackPanel>
                 <Button Style="{StaticResource TaskLink}" Content="Keep watching" ToolTip="Carry on with the last video" Click="KeepWatching_Click"/>
                 <Button Style="{StaticResource TaskLink}" Content="Home" Click="Home_Click"/>
                 <Button Style="{StaticResource TaskLink}" Content="Favourites" Click="Favourites_Click"/>
                 <Button Style="{StaticResource TaskLink}" Content="Browse folders" Click="Browse_Click"/>
               </StackPanel>
-            </HeaderedContentControl>
-            <HeaderedContentControl Style="{StaticResource TaskBox}" Header="Saved Places">
+            </Expander>
+            <Expander Style="{StaticResource TaskBox}" Header="Saved Places">
               <StackPanel>
                 <StackPanel x:Name="SavedList"/>
                 <Border Height="1" Background="{DynamicResource TaskEdge}" Margin="0,4"/>
                 <Button Style="{StaticResource TaskLink}" Content="Save this folder" Click="SavePlace_Click"/>
                 <Button Style="{StaticResource TaskLink}" Content="Add FTPS server…" Click="AddServer_Click"/>
               </StackPanel>
-            </HeaderedContentControl>
-            <HeaderedContentControl x:Name="TagBox" Style="{StaticResource TaskBox}" Header="Your Tags" Visibility="Collapsed">
+            </Expander>
+            <Expander x:Name="TagBox" Style="{StaticResource TaskBox}" Header="Your Tags" Visibility="Collapsed">
               <StackPanel x:Name="TagList"/>
-            </HeaderedContentControl>
-            <HeaderedContentControl Style="{StaticResource TaskBox}" Header="Surprise Me">
+            </Expander>
+            <Expander Style="{StaticResource TaskBox}" Header="Surprise Me">
               <StackPanel>
                 <Button Style="{StaticResource TaskLink}" Content="Shuffle whole library" Click="ShuffleLibrary_Click"/>
                 <Button Style="{StaticResource TaskLink}" Content="Channel surfing" ToolTip="Jumps into random videos. Press N for the next one" Click="Surf_Click"/>
                 <Button Style="{StaticResource TaskLink}" Content="Highlight reel" ToolTip="Plays your bookmarked moments back to back" Click="Reel_Click"/>
                 <Button x:Name="ShuffleFolderButton" Style="{StaticResource TaskLink}" Content="Shuffle this folder" Click="ShuffleFolder_Click"/>
               </StackPanel>
-            </HeaderedContentControl>
-            <HeaderedContentControl Style="{StaticResource TaskBox}" Header="Video Tasks">
+            </Expander>
+            <Expander Style="{StaticResource TaskBox}" Header="Library">
               <StackPanel>
-                <Button x:Name="GenerateButton" Style="{StaticResource TaskLink}" Content="Generate all thumbnails"
-                        ToolTip="Make thumbnails for every video in this folder and below" Click="Generate_Click"/>
-                <Button Style="{StaticResource TaskLink}" Content="Thumbnail status…" ToolTip="See what is being made right now" Click="Status_Click"/>
-                <Button Style="{StaticResource TaskLink}" Content="Choose a different folder" Click="Choose_Click"/>
-                <Button Style="{StaticResource TaskLink}" Content="Use this folder as library" Click="Library_Click"/>
-                <Button Style="{StaticResource TaskLink}" Content="Rescan library" Click="Rescan_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Choose a different folder" ToolTip="Open another folder of videos" Click="Choose_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Use this folder as library" ToolTip="Search, Home and Shuffle cover this folder" Click="Library_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Rescan library" ToolTip="Look for new, moved and deleted videos" Click="Rescan_Click"/>
                 <Button Style="{StaticResource TaskLink}" Content="Clear watch history" Click="History_Click"/>
-                <Button Style="{StaticResource TaskLink}" Content="Clear thumbnail cache" Click="Clear_Click"/>
                 <Button x:Name="BackupButton" Style="{StaticResource TaskLink}" Content="Back up…"
                         ToolTip="Save thumbnails, favourites, tags and history to one file" Click="Backup_Click"/>
                 <Button x:Name="RestoreButton" Style="{StaticResource TaskLink}" Content="Restore a backup…"
                         ToolTip="Add the contents of a backup to this PC" Click="Restore_Click"/>
               </StackPanel>
-            </HeaderedContentControl>
-            <HeaderedContentControl Style="{StaticResource TaskBox}" Header="Privacy">
+            </Expander>
+            <Expander Style="{StaticResource TaskBox}" Header="Thumbnails">
+              <StackPanel>
+                <Button x:Name="GenerateButton" Style="{StaticResource TaskLink}" Content="Generate all thumbnails"
+                        ToolTip="Make thumbnails for every video in this folder and below" Click="Generate_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Thumbnail status…" ToolTip="See what is being made right now" Click="Status_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Clear thumbnail cache" Click="Clear_Click"/>
+              </StackPanel>
+            </Expander>
+            <Expander Style="{StaticResource TaskBox}" Header="Privacy">
               <StackPanel>
                 <Button Style="{StaticResource TaskLink}" Content="Set or change PIN" Click="Pin_Click"/>
                 <Button Style="{StaticResource TaskLink}" Content="Lock now" Click="Lock_Click"/>
               </StackPanel>
-            </HeaderedContentControl>
-            <HeaderedContentControl Style="{StaticResource TaskBox}" Header="View">
+            </Expander>
+            <Expander Style="{StaticResource TaskBox}" Header="View">
               <StackPanel>
                 <Button x:Name="SortButton" Style="{StaticResource TaskLink}" Click="Sort_Click"/>
                 <Button x:Name="WallpaperButton" Style="{StaticResource TaskLink}" Click="Wallpaper_Click"/>
                 <Button x:Name="ThemeButton" Style="{StaticResource TaskLink}" ToolTip="XP blue, XP dark or Windows 2000" Click="Theme_Click"/>
+                <Button x:Name="StartScreenButton" Style="{StaticResource TaskLink}" ToolTip="The black screen when XPorn opens" Click="StartScreen_Click"/>
+                <Button Style="{StaticResource TaskLink}" Content="Keyboard shortcuts (F1)" Click="Shortcuts_Click"/>
                 <TextBlock Text="Thumbnail size" Margin="0,8,0,2"/>
-                <Slider x:Name="SizeSlider" Minimum="180" Maximum="420" ValueChanged="Size_Changed"/>
+                <Slider x:Name="SizeSlider" Minimum="180" Maximum="420" ValueChanged="Size_Changed" ToolTip="Or hold Ctrl and turn the mouse wheel"/>
               </StackPanel>
-            </HeaderedContentControl>
+            </Expander>
           </StackPanel>
         </ScrollViewer>
       </Border>

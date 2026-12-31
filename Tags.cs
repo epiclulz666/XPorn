@@ -1,4 +1,3 @@
-using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,21 +10,12 @@ public static class Tags
     // Size and date are kept so a tagged video can be listed without asking the NAS about it.
     public sealed record Entry(List<string> Names, long Size, DateTime Modified);
 
-    static string FilePath => Path.Combine(Settings.Folder, "tags.json");
-    static readonly Dictionary<string, Entry> Entries = Load();
+    const string FileName = "tags.json";
+    static readonly Dictionary<string, Entry> Entries =
+        new(Store.Load<Dictionary<string, Entry>>(FileName) ?? [], StringComparer.OrdinalIgnoreCase);
 
     public static event Action? Changed;
 
-    static Dictionary<string, Entry> Load()
-    {
-        try
-        {
-            var saved = JsonSerializer.Deserialize<Dictionary<string, Entry>>(File.ReadAllText(FilePath));
-            if (saved != null) return new(saved, StringComparer.OrdinalIgnoreCase);
-        }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
-        return new(StringComparer.OrdinalIgnoreCase);
-    }
 
     public static IReadOnlyList<string> Get(string path) => Entries.TryGetValue(path, out var e) ? e.Names : [];
 
@@ -62,12 +52,7 @@ public static class Tags
 
     static void Save()
     {
-        try
-        {
-            Directory.CreateDirectory(Settings.Folder);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Entries));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        Store.Save(FileName, Entries);
         Changed?.Invoke();
     }
 }

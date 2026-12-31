@@ -16,7 +16,9 @@ namespace Reel;
 /// </summary>
 public sealed class Thumbnailer : IDisposable
 {
-    public const int Workers = 8, LocalWorkers = 2;
+    public const int Workers = 8;
+    // How many pictures are made at once from a share or a disk; over FTPS it is every worker.
+    static readonly int LocalWorkers = Math.Clamp(Environment.ProcessorCount / 3, 2, 4);
     readonly SemaphoreSlim _local = new(LocalWorkers), _localBulk = new(LocalWorkers);
     const uint MaxWidth = 480;
 
@@ -24,10 +26,14 @@ public sealed class Thumbnailer : IDisposable
 
     public static readonly string CacheFolder = Path.Combine(Settings.Folder, "thumbs");
 
-    readonly LibVLC _vlc = new("--quiet", "--no-audio", "--no-spu", "--no-osd", "--no-video-title-show");
+    // Loading VLC takes a moment, so it is done in the background and the window needn't wait.
+    readonly Lazy<LibVLC> _engine = new(() => new LibVLC("--quiet", "--no-audio", "--no-spu", "--no-osd", "--no-video-title-show"));
+    LibVLC Vlc => _engine.Value;
     readonly LinkedList<Item> _visible = new();
     readonly Queue<Item> _bulk = new();
     readonly HashSet<string> _queued = new(StringComparer.OrdinalIgnoreCase);
+    // Background videos being worked on now, and which run of the queue they belong to.
+    int _bulkBusy, _batch;
 
     /// <summary>Holds back the background queue while a video is being looked at or played.</summary>
     public volatile bool Paused;
@@ -110,7 +116,7 @@ public sealed class Thumbnailer : IDisposable
                     Height = v.Height,
                     FrameRate = v.FrameRateDen > 0 ? v.FrameRateNum / (double)v.FrameRateDen : 0,
                     VideoCodec = media.CodecDescription(TrackType.Video, track.Codec),
-                    AspectFix = v is { SarNum: > 0, SarDen: > 0 } ? v.SarNum / (double)v.SarDen : 1
+                    AspectFix = PixelShape(v)
                 };
             }
             else if (track.TrackType == TrackType.Audio)
@@ -122,9 +128,13 @@ public sealed class Thumbnailer : IDisposable
         return info;
     }
 
+    // Pixels aren't always square.
+    static double PixelShape(VideoTrack video) =>
+        video is { SarNum: > 0, SarDen: > 0 } ? video.SarNum / (double)video.SarDen : 1;
+
     async Task<Media> Parse(string path)
     {
-        var media = Bridge.Media(_vlc, path, background: true);
+        var media = Bridge.Media(Vlc, path, background: true);
         await media.Parse(MediaParseOptions.ParseLocal | MediaParseOptions.ParseNetwork, 15000, _stop.Token);
         // Parse finishes on one of VLC's own threads; carry on from one of ours.
         await Task.Yield();
@@ -145,7 +155,7 @@ public sealed class Thumbnailer : IDisposable
         if (File.Exists(file)) return Load(file);
         if (!CanGrabExtras(item)) return null;
         using var job = Track(item, "Scene picture");
-        job.Step = $"Grabbing the frame at {Clock(seconds)}";
+        job.Step = $"Grabbing the frame at {Clock.Text(seconds)}";
         var (frame, _) = await Grab(item.Path, seconds, aspectFix);
         if (frame != null) Save(frame, file);
         return frame;
@@ -156,7 +166,19 @@ public sealed class Thumbnailer : IDisposable
     readonly System.Collections.Concurrent.ConcurrentDictionary<string, Task<VideoInfo>> _info = new(StringComparer.OrdinalIgnoreCase);
     readonly SemaphoreSlim _onDemand = new(2);
 
-    Task<VideoInfo> Info(Item item) => _info.GetOrAdd(item.Path, _ => Probe(item));
+    async Task<VideoInfo> Info(Item item)
+    {
+        var reading = _info.GetOrAdd(item.Path, _ => Probe(item));
+        bool read = false;
+        try
+        {
+            var info = await reading;
+            read = info.Seconds > 0;
+            return info;
+        }
+        // A file that couldn't be read, say while the NAS was away, is tried again next time.
+        finally { if (!read) _info.TryRemove(new KeyValuePair<string, Task<VideoInfo>>(item.Path, reading)); }
+    }
 
     public BitmapSource? Cached(Item item, string name)
     {
@@ -176,7 +198,7 @@ public sealed class Thumbnailer : IDisposable
             using var job = Track(item, "Scene picture");
             job.Step = "Reading the file";
             var info = await Info(item);
-            job.Step = $"Grabbing the frame at {Clock(seconds)}";
+            job.Step = $"Grabbing the frame at {Clock.Text(seconds)}";
             var (frame, _) = await Grab(item.Path, seconds, info.AspectFix);
             if (frame != null) Save(frame, CacheFile(item, $"_{name}.jpg"));
             return frame;
@@ -214,6 +236,7 @@ public sealed class Thumbnailer : IDisposable
     public Thumbnailer()
     {
         Directory.CreateDirectory(CacheFolder);
+        Task.Run(() => Vlc);
         // Separate workers, so what is on screen is never stuck behind the background queue.
         for (int i = 0; i < Workers; i++)
         {
@@ -225,7 +248,7 @@ public sealed class Thumbnailer : IDisposable
     static string Hash(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..32];
 
     // By file name and exact size, so a video has one thumbnail however it is reached (SMB or FTPS).
-    static string Key(Item item) => item.Size > 0
+    static string Key(Item item) => item.PictureKey ??= item.Size > 0
         ? Hash($"{Path.GetFileName(item.Path).ToLowerInvariant()}|{item.Size}")
         : PathKey(item);
 
@@ -250,10 +273,72 @@ public sealed class Thumbnailer : IDisposable
 
     public static bool NeedsPicture(Item item) => !File.Exists(CacheFile(item, ".jpg"));
 
+    /// <summary>The videos with no picture yet, found with one look at the cache folder rather than one per video.</summary>
+    public static List<Item> WithoutPictures(IReadOnlyList<Item> videos)
+    {
+        var saved = Directory.EnumerateFiles(CacheFolder, "*.jpg").Select(file => Path.GetFileName(file))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return videos.Where(v => !saved.Contains(Key(v) + ".jpg") && !saved.Contains(PathKey(v) + ".jpg")).ToList();
+    }
+
+    // ---- pictures in memory
+
+    // A loaded picture takes around a megabyte and a library has thousands, so only about this
+    // many are kept. The ones on screen are never let go of.
+    public const int PicturesKept = 400;
+    // Cards holding a picture, the one wanted longest ago first. Both are guarded by locking _held.
+    readonly LinkedList<Item> _held = new();
+    readonly Dictionary<Item, LinkedListNode<Item>> _heldAt = new();
+
+    public bool HoldingTooMany { get { lock (_held) return _held.Count > PicturesKept; } }
+
+    // Gives a card a picture, or with none given notes that the one it has is still wanted.
+    void Hold(Item item, BitmapSource? picture = null)
+    {
+        lock (_held)
+        {
+            if (picture != null) item.Thumb = picture;
+            if (_heldAt.TryGetValue(item, out var node)) _held.Remove(node);
+            else _heldAt[item] = node = new(item);
+            _held.AddLast(node);
+        }
+    }
+
+    /// <summary>
+    /// Lets go of the pictures wanted longest ago, leaving those of <paramref name="onScreen"/> alone.
+    /// A card that comes back into view asks for its picture again. Call on the screen's thread.
+    /// </summary>
+    public void Trim(IReadOnlySet<Item> onScreen)
+    {
+        lock (_held)
+        {
+            var node = _held.First;
+            while (node != null && _held.Count > PicturesKept)
+            {
+                var next = node.Next;
+                if (!onScreen.Contains(node.Value))
+                {
+                    node.Value.Thumb = null;
+                    _heldAt.Remove(node.Value);
+                    _held.Remove(node);
+                }
+                node = next;
+            }
+        }
+    }
+
+    /// <summary>Call when the saved pictures have been deleted.</summary>
+    public void ForgetPictures()
+    {
+        lock (_held) { _held.Clear(); _heldAt.Clear(); }
+    }
+
+    // ---- the queues
+
     // Called again and again as the screen scrolls, so one that is already in hand is not added twice.
     public void Request(Item item)
     {
-        if (item.Thumb != null) return;
+        if (item.Thumb != null) { Hold(item); return; }
 
         lock (_lock)
         {
@@ -273,7 +358,7 @@ public sealed class Thumbnailer : IDisposable
         {
             foreach (var item in items)
                 if (_queued.Add(item.Path)) { _bulk.Enqueue(item); added++; }
-            total = _bulk.Count;
+            total = _bulk.Count + _bulkBusy;
         }
         if (added > 0) _bulkSignal.Release(added);
         BulkRemaining?.Invoke(total);
@@ -283,7 +368,7 @@ public sealed class Thumbnailer : IDisposable
 
     public void ClearBulk()
     {
-        lock (_lock) { _bulk.Clear(); _queued.Clear(); }
+        lock (_lock) { _bulk.Clear(); _queued.Clear(); _bulkBusy = 0; _batch++; }
         BulkRemaining?.Invoke(0);
     }
 
@@ -302,11 +387,12 @@ public sealed class Thumbnailer : IDisposable
             }
 
             Item? item = null;
+            int batch = 0;
             lock (_lock)
             {
                 if (bulk)
                 {
-                    if (_bulk.TryDequeue(out item)) _queued.Remove(item.Path);
+                    if (_bulk.TryDequeue(out item)) { _queued.Remove(item.Path); _bulkBusy++; batch = _batch; }
                 }
                 else if (_visible.First is { } node) { item = node.Value; _visible.RemoveFirst(); _busy.Add(item); }
             }
@@ -334,7 +420,11 @@ public sealed class Thumbnailer : IDisposable
 
             if (!bulk) continue;
             int left;
-            lock (_lock) left = _bulk.Count;
+            lock (_lock)
+            {
+                if (batch != _batch) continue; // stopped meanwhile, which has been reported already
+                left = _bulk.Count + --_bulkBusy;
+            }
             BulkRemaining?.Invoke(left);
         }
     }
@@ -350,23 +440,22 @@ public sealed class Thumbnailer : IDisposable
                 job.Step = "Looking for a video in the folder";
                 cover = Library.Cover(item.Path);
             }
-            if (cover == null) return;
-            await Process(cover, show: true);
-            item.Thumb = cover.Thumb;
+            if (cover != null && await EnsurePicture(cover)) ShowSaved(item, cover);
             return;
         }
 
-        var jpg = CacheFile(item, ".jpg");
-        if (!File.Exists(jpg))
-        {
-            lock (_lock) if (_failed.Contains(item.Path)) return;
-            if (!await GenerateOnce(item, jpg))
-            {
-                lock (_lock) _failed.Add(item.Path);
-                return;
-            }
-        }
-        if (show) ShowCached(item);
+        if (await EnsurePicture(item) && show) ShowSaved(item, item);
+    }
+
+    // Makes the video's picture if it has none yet. False if it can't be made.
+    async Task<bool> EnsurePicture(Item video)
+    {
+        var jpg = CacheFile(video, ".jpg");
+        if (File.Exists(jpg)) return true;
+        lock (_lock) if (_failed.Contains(video.Path)) return false;
+        if (await GenerateOnce(video, jpg)) return true;
+        lock (_lock) _failed.Add(video.Path);
+        return false;
     }
 
     // A card on screen and the background queue can want the same video at once; only one makes it.
@@ -379,20 +468,23 @@ public sealed class Thumbnailer : IDisposable
         finally { _making.TryRemove(new KeyValuePair<string, Lazy<Task<bool>>>(file, mine)); }
     }
 
-    void ShowCached(Item item)
+    // Puts a video's saved picture on a card: the video's own, or its folder's.
+    void ShowSaved(Item card, Item video)
     {
-        var image = Load(CacheFile(item, ".jpg"));
+        var picture = Load(CacheFile(video, ".jpg"));
 
-        var duration = CacheFile(item, ".txt");
-        if (File.Exists(duration)) item.Duration = File.ReadAllText(duration);
-        item.Thumb = image;
+        var length = CacheFile(video, ".txt");
+        if (!card.IsFolder && File.Exists(length)) card.Duration = File.ReadAllText(length);
+        Hold(card, picture);
     }
 
-    /// <summary>Replaces a thumbnail with a frame from somewhere else in the video.</summary>
+    /// <summary>Replaces a thumbnail with a frame from somewhere else in the video. A folder gets a new cover.</summary>
     public async Task Regenerate(Item item)
     {
-        lock (_lock) _failed.Remove(item.Path);
-        if (await Task.Run(() => Generate(item, 0.05 + Random.Shared.NextDouble() * 0.85))) ShowCached(item);
+        var video = item.IsFolder ? await Task.Run(() => Library.Cover(item.Path)) : item;
+        if (video == null) return;
+        lock (_lock) _failed.Remove(video.Path);
+        if (await Task.Run(() => Generate(video, 0.05 + Random.Shared.NextDouble() * 0.85))) ShowSaved(item, video);
     }
 
     /// <summary>Uses a picture taken by the player as the thumbnail.</summary>
@@ -400,7 +492,7 @@ public sealed class Thumbnailer : IDisposable
     {
         var frame = BitmapFrame.Create(new Uri(snapshot), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
         Save(frame, CacheFile(item, ".jpg"));
-        ShowCached(item);
+        ShowSaved(item, item);
     }
 
     static void Save(BitmapSource image, string path)
@@ -432,8 +524,7 @@ public sealed class Thumbnailer : IDisposable
 
         double aspectFix = 1;
         foreach (var track in probe.Tracks)
-            if (track.TrackType == TrackType.Video && track.Data.Video is { SarNum: > 0, SarDen: > 0 } video)
-                aspectFix = video.SarNum / (double)video.SarDen;
+            if (track.TrackType == TrackType.Video) aspectFix = PixelShape(track.Data.Video);
 
         Retire(probe);
 
@@ -441,7 +532,7 @@ public sealed class Thumbnailer : IDisposable
         BitmapSource? best = null;
         foreach (var seconds in GrabTimes(length / 1000.0, fraction))
         {
-            job.Step = $"Grabbing the frame at {Clock(seconds)}";
+            job.Step = $"Grabbing the frame at {Clock.Text(seconds)}";
             var (frame, brightness) = await Grab(item.Path, seconds, aspectFix);
             if (frame != null) best = frame;
             if (frame == null || brightness > 24) break;
@@ -459,11 +550,7 @@ public sealed class Thumbnailer : IDisposable
         }
 
         Save(best, CacheFile(item, ".jpg"));
-        if (length > 0)
-        {
-            var time = TimeSpan.FromMilliseconds(length);
-            File.WriteAllText(CacheFile(item, ".txt"), time.ToString(time.TotalHours >= 1 ? @"h\:mm\:ss" : @"m\:ss"));
-        }
+        if (length > 0) File.WriteAllText(CacheFile(item, ".txt"), Clock.Text(length / 1000.0));
         lock (_lock)
         {
             _made++;
@@ -472,7 +559,6 @@ public sealed class Thumbnailer : IDisposable
         return true;
     }
 
-    static string Clock(double seconds) => TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
 
     // A NAS can be slow to answer, so frames from one are given longer.
     static bool OnNetwork(string path) => Paths.IsRemote(path) || path.StartsWith(@"\\")
@@ -480,7 +566,7 @@ public sealed class Thumbnailer : IDisposable
 
     async Task<(BitmapSource? Frame, double Brightness)> Grab(string path, double seconds, double aspectFix)
     {
-        using var media = Bridge.Media(_vlc, path, background: true);
+        using var media = Bridge.Media(Vlc, path, background: true);
         media.AddOption(":avcodec-hw=none");
         media.AddOption(":input-fast-seek");
         media.AddOption(FormattableString.Invariant($":start-time={seconds:0.###}"));
@@ -561,7 +647,7 @@ public sealed class Thumbnailer : IDisposable
         foreach (var file in Directory.EnumerateFiles(CacheFolder))
         {
             try { File.Delete(file); }
-            catch (IOException) { }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
     }
 

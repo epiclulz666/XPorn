@@ -1,4 +1,3 @@
-using System.IO;
 using System.Text.Json;
 
 namespace Reel;
@@ -8,19 +7,9 @@ public static class History
 {
     public sealed record Entry(double Seconds, double Length, DateTime When = default, long Size = 0, DateTime Modified = default);
 
-    static string FilePath => Path.Combine(Settings.Folder, "history.json");
-    static readonly Dictionary<string, Entry> Entries = Load();
-
-    static Dictionary<string, Entry> Load()
-    {
-        try
-        {
-            var saved = JsonSerializer.Deserialize<Dictionary<string, Entry>>(File.ReadAllText(FilePath));
-            if (saved != null) return new(saved, StringComparer.OrdinalIgnoreCase);
-        }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
-        return new(StringComparer.OrdinalIgnoreCase);
-    }
+    const string FileName = "history.json";
+    static readonly Dictionary<string, Entry> Entries =
+        new(Store.Load<Dictionary<string, Entry>>(FileName) ?? [], StringComparer.OrdinalIgnoreCase);
 
     public static double Position(string path) => Entries.TryGetValue(path, out var e) ? e.Seconds : 0;
 
@@ -59,13 +48,5 @@ public static class History
         Save();
     }
 
-    static void Save()
-    {
-        try
-        {
-            Directory.CreateDirectory(Settings.Folder);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Entries));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-    }
+    static void Save() => Store.Save(FileName, Entries);
 }

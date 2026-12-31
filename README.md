@@ -18,7 +18,7 @@ Point it at a folder on your NAS and you get thumbnails, previews, resume and fa
 - A rolling green hill wallpaper behind your videos, which you can switch off
 - Three themes: XP blue, XP dark (where the wallpaper turns to night with a moon and stars) and a grey Windows 2000 look
 - Home screen with Keep watching, All folders, Recently added and Favourites
-- Search across the whole library by file or folder name
+- Search across the whole library by file name, folder name or tag
 - Sort by name, newest, largest or rating, and resize thumbnails with a slider
 - Shuffle the whole library or just the current folder
 - **Your own tags:** label videos with performers, studios or anything else, then click a tag or search for it
@@ -26,6 +26,9 @@ Point it at a folder on your NAS and you get thumbnails, previews, resume and fa
 - **Highlight reel:** plays your bookmarked moments back to back, 30 seconds each
 - A live thumbnail status window shows what is being built and what failed
 - Keeps the PC awake while it scans or makes thumbnails (the screen can still turn off)
+- Built for big libraries: several folders are read at once, and pictures you've scrolled past are let go of so memory stays in check
+- Right-click a video to play it, see its details, or jump to the folder it's in
+- Side pane boxes fold away, the window reopens where you left it, and the start-up screen can be switched off
 - Skips sample clips and Synology housekeeping folders
 
 ![Browsing folders](docs/folders.png)
@@ -70,6 +73,18 @@ Save the folders you use most in the side pane, whether they're on SMB or FTPS, 
 > The PIN only locks the app. It doesn't encrypt anything on disk.
 
 ## Keyboard shortcuts
+
+Press `F1` in the app to see these.
+
+| Key | While browsing |
+| --- | --- |
+| `Enter` | Open what's selected |
+| `Backspace` | Back |
+| `F5` | Refresh |
+| `Ctrl` + `F` | Search |
+| `Esc` | Clear the search |
+| `Ctrl` + mouse wheel | Bigger or smaller thumbnails |
+| `` ` `` | Panic |
 
 | Key | In the player |
 | --- | --- |

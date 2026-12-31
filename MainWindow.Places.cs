@@ -75,12 +75,12 @@ public partial class MainWindow
     {
         if (_view != View.Folder || _path.Length == 0)
         {
-            ScanText.Text = "Open the folder you want to save first";
+            Say("Open the folder you want to save first");
             return;
         }
         if (Places.All.Any(p => Paths.IsSame(p.Path, _path)))
         {
-            ScanText.Text = "That folder is already saved";
+            Say("That folder is already saved");
             return;
         }
         var suggested = _path.TrimEnd('\\', '/');
@@ -115,7 +115,7 @@ public partial class MainWindow
             User = server.User, Password = Places.Password(place.Path), Implicit = server.Implicit,
             Folder = Paths.OnServer(place.Path), Certificate = server.Certificate
         };
-        if (await AskServer(form) != null) ScanText.Text = "Sign-in updated";
+        if (await AskServer(form) != null) Say("Sign-in updated");
     }
 
     /// <summary>Asks until the server accepts the details or the user gives up. Returns the folder's address.</summary>

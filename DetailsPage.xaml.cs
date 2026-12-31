@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -9,7 +10,6 @@ namespace Reel;
 /// <summary>Shown before playing: the file's details and frames from across the video.</summary>
 public partial class DetailsPage : UserControl
 {
-    const int SceneCount = 10;
 
     readonly Item _item;
     readonly Thumbnailer _thumbs;
@@ -26,7 +26,9 @@ public partial class DetailsPage : UserControl
         InitializeComponent();
 
         NameText.Text = item.Name;
-        Poster.Source = item.Thumb;
+        // The card's picture may not be in memory, say after a shuffle: show it as soon as it is.
+        Poster.SetBinding(Image.SourceProperty, new Binding(nameof(Item.Thumb)) { Source = item });
+        thumbs.Request(item);
 
         for (int i = 1; i <= 5; i++)
         {
@@ -40,7 +42,7 @@ public partial class DetailsPage : UserControl
         ShowTags();
 
         double resume = History.Position(item.Path);
-        PlayButton.Content = resume > 0 ? $"▶  Resume at {Time(resume)}" : "▶  Play";
+        PlayButton.Content = resume > 0 ? $"▶  Resume at {Clock.Text(resume)}" : "▶  Play";
         RestartButton.Visibility = resume > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         AddFact("Size", item.SizeText);
@@ -93,11 +95,6 @@ public partial class DetailsPage : UserControl
         e.Handled = true;
     }
 
-    static string Time(double seconds)
-    {
-        var time = TimeSpan.FromSeconds(seconds);
-        return time.ToString(time.TotalHours >= 1 ? @"h\:mm\:ss" : @"m\:ss");
-    }
 
     void AddFact(string label, string value)
     {
@@ -122,7 +119,7 @@ public partial class DetailsPage : UserControl
             var info = await Task.Run(() => _thumbs.Probe(_item));
             if (_closed.IsCancellationRequested) return;
 
-            if (info.Seconds > 0) AddFact("Length", Time(info.Seconds));
+            if (info.Seconds > 0) AddFact("Length", Clock.Text(info.Seconds));
             if (info.Width > 0) AddFact("Resolution", $"{info.Width} × {info.Height}");
             if (info.FrameRate > 0) AddFact("Frame rate", $"{info.FrameRate:0.##} fps");
             AddFact("Video", info.VideoCodec);
@@ -130,7 +127,7 @@ public partial class DetailsPage : UserControl
 
             await ShowBookmarks();
 
-            if (info.Seconds < SceneCount)
+            if (info.Seconds < Thumbnailer.SceneCount)
             {
                 ScenesTitle.Text = "No scene previews for this video.";
                 return;
@@ -144,18 +141,18 @@ public partial class DetailsPage : UserControl
             }
 
             // Lay out the empty slots first so the frames fill in without the page jumping.
-            var slots = new Image[SceneCount];
-            for (int i = 0; i < SceneCount; i++)
+            var slots = new Image[Thumbnailer.SceneCount];
+            for (int i = 0; i < slots.Length; i++)
             {
-                double at = info.Seconds * (i + 0.5) / SceneCount;
+                double at = info.Seconds * (i + 0.5) / slots.Length;
                 slots[i] = new Image { Stretch = Stretch.UniformToFill };
                 Scenes.Children.Add(Slot(slots[i], at));
             }
 
-            for (int i = 0; i < SceneCount && !_closed.IsCancellationRequested; i++)
+            for (int i = 0; i < slots.Length && !_closed.IsCancellationRequested; i++)
             {
                 int index = i;
-                double at = info.Seconds * (i + 0.5) / SceneCount;
+                double at = info.Seconds * (i + 0.5) / slots.Length;
                 slots[i].Source = await Task.Run(() => _thumbs.Scene(_item, index, at, info.AspectFix));
             }
         }
@@ -204,7 +201,7 @@ public partial class DetailsPage : UserControl
             Margin = new Thickness(4),
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Bottom,
-            Child = new TextBlock { Text = Time(seconds), FontSize = 11, Foreground = Brushes.White }
+            Child = new TextBlock { Text = Clock.Text(seconds), FontSize = 11, Foreground = Brushes.White }
         };
         var tile = new Grid { Width = 184, Height = 104, ClipToBounds = true, Background = Brushes.Black };
         tile.Children.Add(image);

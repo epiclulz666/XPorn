@@ -1,4 +1,3 @@
-using System.IO;
 using System.Text.Json;
 
 namespace Reel;
@@ -9,19 +8,9 @@ public static class Marks
     // Size and date are kept so a favourite can be listed without asking the NAS about it.
     public sealed record Mark(bool Favourite, int Stars, long Size, DateTime Modified);
 
-    static string FilePath => Path.Combine(Settings.Folder, "favourites.json");
-    static readonly Dictionary<string, Mark> Entries = Load();
-
-    static Dictionary<string, Mark> Load()
-    {
-        try
-        {
-            var saved = JsonSerializer.Deserialize<Dictionary<string, Mark>>(File.ReadAllText(FilePath));
-            if (saved != null) return new(saved, StringComparer.OrdinalIgnoreCase);
-        }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
-        return new(StringComparer.OrdinalIgnoreCase);
-    }
+    const string FileName = "favourites.json";
+    static readonly Dictionary<string, Mark> Entries =
+        new(Store.Load<Dictionary<string, Mark>>(FileName) ?? [], StringComparer.OrdinalIgnoreCase);
 
     public static IEnumerable<KeyValuePair<string, Mark>> Favourites => Entries.Where(e => e.Value.Favourite);
 
@@ -63,13 +52,5 @@ public static class Marks
         Save();
     }
 
-    static void Save()
-    {
-        try
-        {
-            Directory.CreateDirectory(Settings.Folder);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Entries));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-    }
+    static void Save() => Store.Save(FileName, Entries);
 }

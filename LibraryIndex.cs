@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 
 namespace Reel;
 
@@ -9,12 +8,12 @@ public sealed class LibraryIndex
     public sealed record Entry(string Path, long Size, DateTime Modified, DateTime Added);
     sealed record Saved(string? Root, List<Entry> Videos, List<string>? Roots = null, Dictionary<string, DateTime>? Scanned = null);
 
+    const string FileName = "index.json";
+
     Dictionary<string, DateTime> _scanned = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether it is a day or more since this folder was read in full.</summary>
     public bool Due(string root) => !_scanned.TryGetValue(root, out var when) || DateTime.UtcNow - when > TimeSpan.FromDays(1);
-
-    static string FilePath => System.IO.Path.Combine(Settings.Folder, "index.json");
 
     public List<string> Roots { get; private set; } = [];
 
@@ -23,12 +22,22 @@ public sealed class LibraryIndex
     /// <summary>Whether this folder has been scanned before.</summary>
     public bool Knows(string root) => Roots.Any(r => Paths.IsSame(r, root) || Paths.IsInside(root, r));
 
-    /// <summary>The path below its library folder, which is what search looks through.</summary>
-    public string? Below(string path) =>
-        Roots.FirstOrDefault(r => Paths.IsInside(path, r)) is { } root ? path[root.TrimEnd('\\', '/').Length..] : null;
+    /// <summary>The path below its library folder, which is what search looks through. Empty outside the library.</summary>
+    public ReadOnlySpan<char> Below(string path)
+    {
+        foreach (var root in Roots)
+            if (Paths.IsInside(path, root)) return path.AsSpan(root.TrimEnd('\\', '/').Length);
+        return default;
+    }
+
     public List<Item> Items { get; private set; } = [];
 
-    // One Item per video for the life of the app, so thumbnails already loaded stay loaded.
+    List<Item>? _byName;
+
+    /// <summary>The videos in name order, sorted once, so a search needn't sort the whole library again.</summary>
+    public IReadOnlyList<Item> ByName => _byName ??= Items.OrderBy(i => i.Name, Library.Natural).ToList();
+
+    // One Item per video for the life of the app, so what is loaded for it stays with it.
     Dictionary<string, Item> _byPath = new(StringComparer.OrdinalIgnoreCase);
 
     public Item? Find(string path) => _byPath.GetValueOrDefault(path);
@@ -36,24 +45,19 @@ public sealed class LibraryIndex
     public static LibraryIndex Load()
     {
         var index = new LibraryIndex();
-        try
-        {
-            if (JsonSerializer.Deserialize<Saved>(File.ReadAllText(FilePath)) is { } saved)
-            {
-                index.Use(saved.Roots ?? [saved.Root ?? ""], saved.Videos.Select(e => ToItem(e.Path, e.Size, e.Modified, e.Added)).ToList());
-                // An index from an older version goes by when it was written.
-                var written = File.GetLastWriteTimeUtc(FilePath);
-                foreach (var root in index.Roots) index._scanned[root] = saved.Scanned?.GetValueOrDefault(root, written) ?? written;
-            }
-        }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
+        if (Store.Load<Saved>(FileName) is not { Videos: { } videos } saved) return index;
+
+        index.Use(saved.Roots ?? [saved.Root ?? ""], videos.Select(e => ToItem(e.Path, e.Size, e.Modified, e.Added)).ToList());
+        // An index from an older version goes by when it was written.
+        var written = File.GetLastWriteTimeUtc(Store.PathOf(FileName));
+        foreach (var root in index.Roots) index._scanned[root] = saved.Scanned?.GetValueOrDefault(root, written) ?? written;
         return index;
     }
 
     public static Item ToItem(string path, long size, DateTime modified, DateTime added) => new()
     {
         Path = path,
-        Name = System.IO.Path.GetFileNameWithoutExtension(path),
+        Name = Path.GetFileNameWithoutExtension(path),
         Size = size,
         Modified = modified,
         Added = added
@@ -70,22 +74,20 @@ public sealed class LibraryIndex
         var failed = new List<string>();
         var scanned = await Task.Run(() =>
         {
-            var results = new Dictionary<string, List<Item>>();
-            int count = 0;
+            var results = new Dictionary<string, (List<Item> Videos, List<string> Unread)>();
+            int before = 0;
             foreach (var root in roots)
             {
                 if (skip?.Contains(root) == true) continue;
                 try
                 {
                     Library.List(root); // throws if the folder is unreachable
-                    var list = new List<Item>();
-                    foreach (var video in Library.Walk(root, token))
-                    {
-                        list.Add(video);
-                        if (++count % 25 == 0) found.Report(count);
-                    }
+                    var unread = new List<string>();
+                    int start = before;
+                    var videos = Library.Walk(root, token, count => found.Report(start + count), unread);
                     Library.List(root); // dropping half way would otherwise look like deleted files
-                    results[root] = list;
+                    results[root] = (videos, unread);
+                    before += videos.Count;
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { failed.Add(root); }
             }
@@ -99,7 +101,7 @@ public sealed class LibraryIndex
         foreach (var root in roots)
         {
             bool known = Knows(root);
-            if (!scanned.TryGetValue(root, out var videos))
+            if (!scanned.TryGetValue(root, out var result))
             {
                 if (!known) continue;
                 items.AddRange(Items.Where(v => Paths.IsInside(v.Path, root)));
@@ -107,12 +109,15 @@ public sealed class LibraryIndex
             else
             {
                 // The first scan of a folder has no idea when files arrived, so it goes by their dates.
-                items.AddRange(videos.Select(v =>
+                items.AddRange(result.Videos.Select(v =>
                 {
                     var old = Find(v.Path);
                     if (old != null && old.Size == v.Size && old.Modified == v.Modified) return old;
                     return ToItem(v.Path, v.Size, v.Modified, old?.Added ?? (known ? now : v.Modified));
                 }));
+                // A subfolder that wouldn't answer hasn't been emptied: keep what was known to be there.
+                if (result.Unread.Count > 0)
+                    items.AddRange(Items.Where(v => result.Unread.Any(folder => Paths.IsInside(v.Path, folder))));
             }
             covered.Add(root);
         }
@@ -162,18 +167,22 @@ public sealed class LibraryIndex
     {
         Roots = roots.Where(r => r.Length > 0).ToList();
         Items = items;
+        _byName = null;
         _byPath = new(StringComparer.OrdinalIgnoreCase);
         foreach (var item in items) _byPath[item.Path] = item;
     }
 
+    Task _writing = Task.CompletedTask;
+
+    // A big library takes a moment to write, so that happens off the screen's thread. What is to
+    // be written is copied first, and writes happen in the order they were asked for.
     void Save()
     {
-        try
-        {
-            Directory.CreateDirectory(Settings.Folder);
-            var saved = new Saved(null, Items.Select(i => new Entry(i.Path, i.Size, i.Modified, i.Added)).ToList(), Roots, _scanned);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(saved));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        var saved = new Saved(null, Items.Select(i => new Entry(i.Path, i.Size, i.Modified, i.Added)).ToList(),
+            [.. Roots], new(_scanned, StringComparer.OrdinalIgnoreCase));
+        _writing = _writing.ContinueWith(_ => Store.Save(FileName, saved), TaskScheduler.Default);
     }
+
+    /// <summary>Waits for anything still being written. Call before the app closes.</summary>
+    public void Flush() => _writing.Wait();
 }

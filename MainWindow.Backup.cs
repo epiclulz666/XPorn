@@ -48,7 +48,7 @@ public partial class MainWindow
             }
             PlacesChanged();
             ShowTags();
-            if (_view == View.Folder && SearchBox.Text.Length == 0 && _path.Length > 0) await Open(_path, false);
+            if (_view == View.Folder && !_showingSearch && _path.Length > 0) await Open(_path, false);
             else Render();
             _ = Rescan();
             return $"Restored {Count(backup.Pictures, "new thumbnail")} and your lists";
@@ -64,13 +64,13 @@ public partial class MainWindow
         {
             var done = await work(progress);
             finished = true;
-            Progress.Text = done;
+            Say(Progress, done);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
         {
             finished = true;
             Progress.Text = "";
-            App.Confirm(this, $"That didn't work: {e.Message}");
+            App.Tell(this, $"That didn't work: {e.Message}");
         }
         finally { BackupButton.IsEnabled = RestoreButton.IsEnabled = true; }
     }

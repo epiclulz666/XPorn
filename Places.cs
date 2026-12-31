@@ -29,34 +29,19 @@ public static class Places
         public Dictionary<string, FtpServer> Servers { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
-    static string FilePath => System.IO.Path.Combine(Settings.Folder, "places.json");
+    const string FileName = "places.json";
     static readonly Saved Data = Load();
 
     public static List<Place> All => Data.Places;
 
     static Saved Load()
     {
-        try
-        {
-            if (JsonSerializer.Deserialize<Saved>(File.ReadAllText(FilePath)) is { } saved)
-            {
-                saved.Servers = new(saved.Servers, StringComparer.OrdinalIgnoreCase);
-                return saved;
-            }
-        }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
-        return new Saved();
+        var saved = Store.Load<Saved>(FileName) ?? new Saved();
+        saved.Servers = new(saved.Servers, StringComparer.OrdinalIgnoreCase);
+        return saved;
     }
 
-    public static void Save()
-    {
-        try
-        {
-            Directory.CreateDirectory(Settings.Folder);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Data));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-    }
+    public static void Save() => Store.Save(FileName, Data);
 
     /// <summary>Adds saved places from a backup. Their passwords aren't in it.</summary>
     public static void Merge(string json)
